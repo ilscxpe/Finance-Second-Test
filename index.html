@@ -1,0 +1,2586 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Тренажер: Финансовый учёт (Темы 7–12)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Подсветка полей ввода и выпадающих списков */
+    .input-neutral {
+      border: 2px solid #cbd5e1;
+      background-color: #ffffff;
+      transition: all 0.2s ease;
+    }
+    .input-neutral:focus {
+      outline: none;
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
+    }
+    .input-correct {
+      border-color: #16a34a !important;
+      border-width: 2.5px !important;
+      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.2) !important;
+      background: #f0fdf4 !important;
+      color: #14532d !important;
+    }
+    .input-wrong {
+      border-color: #dc2626 !important;
+      border-width: 2.5px !important;
+      box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.2) !important;
+      background: #fef2f2 !important;
+      color: #7f1d1d !important;
+    }
+
+    /* Т-счет визуализация */
+    .t-account {
+      border-top: 2.5px solid #1e293b;
+      position: relative;
+    }
+    .t-account-divider {
+      border-right: 2px solid #94a3b8;
+    }
+
+    /* Плавное появление вкладок */
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ВЕРХНЯЯ ШАПКА -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Логотип и главный заголовок без подзаголовка -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-blue-700 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+            ФУ
+          </div>
+          <h1 class="text-base sm:text-xl font-bold text-slate-900 leading-tight">
+            Тренажер: Финансовый учёт (Темы 7–12)
+          </h1>
+        </div>
+
+        <!-- Индикаторы прогресса и кнопка сброса -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+            <span class="text-slate-500">Решено:</span>
+            <span id="stat-solved" class="font-bold text-brand-700">0</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+            <span class="text-slate-500">Точность:</span>
+            <span id="stat-accuracy" class="font-bold text-emerald-700">0%</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+            <span class="text-amber-700">🔥 Серия:</span>
+            <span id="stat-streak" class="font-bold text-amber-800">0</span>
+          </div>
+          <button onclick="openResetModal()" class="text-xs font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 rounded-xl px-3 py-1.5 transition">
+            Сбросить прогресс
+          </button>
+        </div>
+      </div>
+
+      <!-- ГЛАВНОЕ МЕНЮ (5 ВКЛАДОК) -->
+      <nav class="mt-3 pt-2.5 border-t border-slate-100 flex overflow-x-auto gap-1.5 pb-1" aria-label="Разделы тренажера">
+        <button data-tab="tasks" onclick="switchTab('tasks')" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-brand-600 text-white shadow-sm">
+          <span>🧮</span> Разделы и Задачи
+        </button>
+        <button data-tab="theory-quiz" onclick="switchTab('theory-quiz')" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+          <span>❓</span> Теоретические вопросы
+        </button>
+        <button data-tab="entries" onclick="switchTab('entries')" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+          <span>⚖️</span> Тренажер проводок (Дт / Кт)
+        </button>
+        <button data-tab="notes" onclick="switchTab('notes')" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+          <span>📚</span> Теория и шпаргалки
+        </button>
+        <button data-tab="exam" onclick="switchTab('exam')" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+          <span>⏱️</span> Пробная контрольная
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ОСНОВНОЙ КОНТЕЙНЕР -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ========================================================= -->
+    <!-- РАЗДЕЛ 1: РАЗДЕЛЫ И ЗАДАЧИ                                -->
+    <!-- ========================================================= -->
+    <section id="tab-tasks" class="tab-section fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Расчетные задачи по темам 7–12 и НДС</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Вводите число с точкой или запятой (допуск округления ±0.05). Нажмите «Новые числа» для генерации свежего варианта.</p>
+          </div>
+          <span id="tasks-count-badge" class="self-start sm:self-center text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200 px-3 py-1 rounded-full">
+            Задач: 24
+          </span>
+        </div>
+
+        <!-- Фильтр по темам -->
+        <div id="tasks-topic-filters" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Список карточек задач -->
+      <div id="tasks-container" class="space-y-5"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- РАЗДЕЛ 2: ТЕОРЕТИЧЕСКИЕ ВОПРОСЫ                           -->
+    <!-- ========================================================= -->
+    <section id="tab-theory-quiz" class="tab-section hidden fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Теоретические тесты с разбором (Темы 7–12 и НДС)</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Проверьте знание критериев признания активов, методов оценки, лимитов удержаний и схем учета затрат.</p>
+          </div>
+          <button onclick="resetTheoryQuiz()" class="self-start sm:self-center text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition">
+            Перемешать вопросы
+          </button>
+        </div>
+
+        <!-- Фильтр по темам -->
+        <div id="theory-topic-filters" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div id="theory-quiz-container" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- РАЗДЕЛ 3: ТРЕНАЖЕР ПРОВОДОК (ДТ / КТ)                     -->
+    <!-- ========================================================= -->
+    <section id="tab-entries" class="tab-section hidden fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Тренажер бухгалтерских проводок (Дт / Кт)</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Выберите корреспондирующие счета по Дебету и Кредиту для каждой хозяйственной операции из тем 7–12 и НДС.</p>
+          </div>
+          <button onclick="resetEntriesTrainer()" class="self-start sm:self-center text-xs font-semibold bg-brand-50 hover:bg-brand-100 text-brand-700 px-3.5 py-2 rounded-xl transition">
+            Сбросить ответы в блоке
+          </button>
+        </div>
+
+        <div id="entries-topic-filters" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div id="entries-container" class="space-y-4"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- РАЗДЕЛ 4: ТЕОРИЯ И ШПАРГАЛКИ                              -->
+    <!-- ========================================================= -->
+    <section id="tab-notes" class="tab-section hidden fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 mb-6 shadow-sm">
+        <h2 class="text-xl font-bold text-slate-900 mb-1">Конспект по темам 7–12, схемы Т-счетов и формулы</h2>
+        <p class="text-sm text-slate-500 mb-4">Систематизированный справочник по стандартам ФСБУ 6/2020, ФСБУ 26/2020, ФСБУ 14/2022, ФСБУ 5/2019 и Плану счетов.</p>
+
+        <!-- Быстрая навигация по конспекту -->
+        <div class="flex flex-wrap gap-2">
+          <a href="#note-t7" class="px-3 py-1.5 rounded-xl bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-brand-100 transition">Тема 7: ОС и капвложения</a>
+          <a href="#note-t8" class="px-3 py-1.5 rounded-xl bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-brand-100 transition">Тема 8: НМА и гудвил</a>
+          <a href="#note-t9" class="px-3 py-1.5 rounded-xl bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-brand-100 transition">Тема 9: Оплата труда</a>
+          <a href="#note-t10" class="px-3 py-1.5 rounded-xl bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-brand-100 transition">Тема 10: МПЗ и оценка</a>
+          <a href="#note-t11" class="px-3 py-1.5 rounded-xl bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-brand-100 transition">Тема 11: Производственный цикл</a>
+          <a href="#note-t12" class="px-3 py-1.5 rounded-xl bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-brand-100 transition">Тема 12: Затраты на производство</a>
+          <a href="#note-taccounts" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition">Схемы Т-счетов</a>
+          <a href="#note-vat" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition">Дополнительно: Учет НДС</a>
+        </div>
+      </div>
+
+      <div id="notes-content" class="space-y-6"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- РАЗДЕЛ 5: ПРОБНАЯ КОНТРОЛЬНАЯ                             -->
+    <!-- ========================================================= -->
+    <section id="tab-exam" class="tab-section hidden fade-in">
+      <!-- Стартовый экран экзамена -->
+      <div id="exam-intro" class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 max-w-3xl mx-auto shadow-sm text-center">
+        <div class="w-16 h-16 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center text-3xl mx-auto mb-4">
+          ⏱️
+        </div>
+        <h2 class="text-2xl font-bold text-slate-900 mb-2">Пробная контрольная работа (Темы 7–12)</h2>
+        <p class="text-slate-600 text-sm sm:text-base mb-6 max-w-xl mx-auto">
+          Вариант формируется автоматически из <strong>12 случайных заданий</strong> (расчетные задачи со свежими числами, теоретические вопросы и проводки по всем темам). На выполнение отводится <strong>30 минут</strong>.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left mb-6">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-500">Состав варианта</div>
+            <div class="font-bold text-slate-800 text-sm mt-0.5">6 задач + 4 теста + 2 проводки</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-500">Критерии оценки</div>
+            <div class="font-bold text-slate-800 text-sm mt-0.5">«5»: ≥10 | «4»: 8–9 | «3»: 6–7</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-500">Аналитика</div>
+            <div class="font-bold text-slate-800 text-sm mt-0.5">Разбор ошибок и слабых тем</div>
+          </div>
+        </div>
+
+        <button onclick="startExam()" class="px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-base shadow-sm transition">
+          Начать контрольную работу
+        </button>
+      </div>
+
+      <!-- Активный экран экзамена -->
+      <div id="exam-active" class="hidden">
+        <!-- Панель таймера и матрицы вопросов -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-5 shadow-sm sticky top-24 z-30">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+            <div class="flex items-center gap-3">
+              <span class="text-sm font-semibold text-slate-700">Осталось времени:</span>
+              <span id="exam-timer" class="font-mono text-lg font-bold px-3 py-1 rounded-xl bg-slate-900 text-white">30:00</span>
+            </div>
+            <button onclick="finishExam()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition shadow-sm">
+              Завершить и проверить работу
+            </button>
+          </div>
+          <!-- Матрица вопросов 1..12 -->
+          <div id="exam-matrix" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Текущий вопрос экзамена -->
+        <div id="exam-question-card" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm"></div>
+
+        <div class="flex justify-between items-center mt-4">
+          <button id="exam-prev-btn" onclick="navigateExam(-1)" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
+            ← Предыдущий
+          </button>
+          <button id="exam-next-btn" onclick="navigateExam(1)" class="px-4 py-2.5 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 transition">
+            Следующий →
+          </button>
+        </div>
+      </div>
+
+      <!-- Результаты экзамена -->
+      <div id="exam-results" class="hidden space-y-6"></div>
+    </section>
+
+  </main>
+
+  <!-- МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ СБРОСА -->
+  <div id="reset-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl">
+      <h3 class="text-lg font-bold text-slate-900 mb-2">Сбросить весь прогресс?</h3>
+      <p class="text-sm text-slate-600 mb-5">
+        Будут обнулены счетчики решенных задач, точность, серия правильных ответов и сохраненные статусы выполнения.
+      </p>
+      <div class="flex justify-end gap-2.5">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">
+          Отмена
+        </button>
+        <button onclick="confirmResetProgress()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">
+          Да, сбросить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ФУТЕР -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
+      <span>Тренажер: Финансовый учёт (Темы 7–12) • ФСБУ 6/2020, ФСБУ 26/2020, ФСБУ 14/2022, ФСБУ 5/2019</span>
+      <span>Поддерживается ввод десятичных чисел через точку или запятую</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. УТИЛИТЫ И УПРАВЛЕНИЕ ПРОГРЕССОМ (localStorage)
+    // =========================================================================
+    const TOPICS = [
+      { id: 'all', label: 'Все темы (7–12)', short: 'Все' },
+      { id: 7, label: 'Тема 7: Капвложения и ОС (сч. 08, 01, 02)', short: 'Тема 7 (ОС)' },
+      { id: 8, label: 'Тема 8: НМА и гудвил (сч. 04, 08)', short: 'Тема 8 (НМА)' },
+      { id: 9, label: 'Тема 9: Оплата труда (сч. 70, 68, 69)', short: 'Тема 9 (Труд)' },
+      { id: 10, label: 'Тема 10: МПЗ (сч. 10, ФИФО, средняя)', short: 'Тема 10 (МПЗ)' },
+      { id: 11, label: 'Тема 11: Производственный цикл', short: 'Тема 11 (ПЦ)' },
+      { id: 12, label: 'Тема 12: Затраты на производство (сч. 20, 25, 26)', short: 'Тема 12 (Затраты)' },
+      { id: 6, label: 'Дополнительно (Тема 6): Учет НДС (сч. 19, 68)', short: 'Тема 6 (НДС)' }
+    ];
+
+    const STORAGE_KEY = 'fin_acc_trainer_v2';
+
+    let progressState = {
+      solvedIds: [],
+      totalAttempts: 0,
+      correctAttempts: 0,
+      streak: 0
+    };
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          progressState = {
+            solvedIds: Array.isArray(parsed.solvedIds) ? parsed.solvedIds : [],
+            totalAttempts: Number(parsed.totalAttempts) || 0,
+            correctAttempts: Number(parsed.correctAttempts) || 0,
+            streak: Number(parsed.streak) || 0
+          };
+        }
+      } catch (e) {
+        console.warn('Не удалось прочитать localStorage', e);
+      }
+      updateHeaderStats();
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(progressState));
+      } catch (e) {
+        console.warn('Не удалось сохранить в localStorage', e);
+      }
+      updateHeaderStats();
+    }
+
+    function recordAttempt(itemId, isCorrect) {
+      progressState.totalAttempts += 1;
+      if (isCorrect) {
+        progressState.correctAttempts += 1;
+        progressState.streak += 1;
+        if (itemId && !progressState.solvedIds.includes(itemId)) {
+          progressState.solvedIds.push(itemId);
+        }
+      } else {
+        progressState.streak = 0;
+      }
+      saveProgress();
+    }
+
+    function updateHeaderStats() {
+      const solvedEl = document.getElementById('stat-solved');
+      const accEl = document.getElementById('stat-accuracy');
+      const streakEl = document.getElementById('stat-streak');
+      if (solvedEl) solvedEl.textContent = progressState.solvedIds.length;
+      const acc = progressState.totalAttempts > 0
+        ? Math.round((progressState.correctAttempts / progressState.totalAttempts) * 100)
+        : 0;
+      if (accEl) accEl.textContent = acc + '%';
+      if (streakEl) streakEl.textContent = progressState.streak;
+    }
+
+    function openResetModal() {
+      const m = document.getElementById('reset-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const m = document.getElementById('reset-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmResetProgress() {
+      progressState = { solvedIds: [], totalAttempts: 0, correctAttempts: 0, streak: 0 };
+      saveProgress();
+      closeResetModal();
+      renderTasks();
+      renderTheoryQuiz();
+      renderEntries();
+    }
+
+    function parseUserNumber(rawStr) {
+      if (typeof rawStr !== 'string') return NaN;
+      const cleaned = rawStr.trim().replace(/\s+/g, '').replace(',', '.');
+      if (cleaned === '' || !/^[-+]?\d*\.?\d+$/.test(cleaned)) return NaN;
+      return parseFloat(cleaned);
+    }
+
+    function isNumericMatch(userVal, expectedVal, tolerance = 0.05) {
+      if (isNaN(userVal)) return false;
+      return Math.abs(userVal - expectedVal) <= tolerance;
+    }
+
+    function fmtNum(num) {
+      if (Number.isInteger(num)) return num.toLocaleString('ru-RU');
+      return Number(num.toFixed(2)).toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function randInt(min, max, step = 1) {
+      const count = Math.floor((max - min) / step) + 1;
+      return min + Math.floor(Math.random() * count) * step;
+    }
+
+    // =========================================================================
+    // 2. БАЗА РАСЧЕТНЫХ ЗАДАЧ С ГЕНЕРАТОРОМ ЧИСЕЛ (ТЕМЫ 7–12 + ТЕМА 6 НДС)
+    // =========================================================================
+    const TASK_TEMPLATES = [
+      // ---------------- ТЕМА 7: ОС И КАПВЛОЖЕНИЯ ----------------
+      {
+        id: 't7_1',
+        topic: 7,
+        title: 'Задача 7.1. Формирование первоначальной стоимости ОС (счет 08)',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const priceNoVat = useDefault ? 600000 : randInt(400000, 900000, 50000);
+          const vat = Math.round(priceNoVat * 0.2);
+          const delivery = useDefault ? 25000 : randInt(15000, 45000, 5000);
+          const assembly = useDefault ? 35000 : randInt(20000, 60000, 5000);
+          const dismantleProv = useDefault ? 40000 : randInt(20000, 50000, 10000);
+          const advanceOther = useDefault ? 150000 : randInt(100000, 250000, 25000);
+          const answer = priceNoVat + delivery + assembly + dismantleProv;
+
+          return {
+            text: `Организация приобрела производственный станок. Договорная цена станка составила <strong>${fmtNum(priceNoVat + vat)} руб.</strong> (в т.ч. возмещаемый НДС 20% — <strong>${fmtNum(vat)} руб.</strong>). Дополнительно понесены расходы: доставка станка — <strong>${fmtNum(delivery)} руб.</strong> (без НДС), монтаж и пусконаладка силами подрядчика — <strong>${fmtNum(assembly)} руб.</strong> (без НДС). Дисконтированная величина оценочного обязательства по будущему демонтажу станка составила <strong>${fmtNum(dismantleProv)} руб.</strong> Также в этом месяце перечислен аванс поставщику за другое оборудование в сумме <strong>${fmtNum(advanceOther)} руб.</strong><br><br>Определите <strong>первоначальную стоимость станка</strong> при принятии к учету на счет 01.`,
+            hint: 'Включайте в счет 08 цену без возмещаемого НДС, доставку, монтаж и оценочное обязательство по демонтажу. Выданный аванс на счет 08 не относится!',
+            answer,
+            solution: `
+              <p class="mb-2"><strong>1. Логика ФСБУ 26/2020 и ФСБУ 6/2020:</strong></p>
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Цена станка без возмещаемого НДС: ${fmtNum(priceNoVat + vat)} − ${fmtNum(vat)} = <strong>${fmtNum(priceNoVat)} руб.</strong> (Дт 08 Кт 60).</li>
+                <li>Доставка и монтаж непосредственно связаны с приведением объекта в состояние готовности: +${fmtNum(delivery)} + ${fmtNum(assembly)} руб. (Дт 08 Кт 60).</li>
+                <li>Оценочное обязательство по демонтажу/восстановлению среды включается в капвложения: +${fmtNum(dismantleProv)} руб. (Дт 08 Кт 96).</li>
+                <li>Выданный аванс (${fmtNum(advanceOther)} руб.) отражается как дебиторская задолженность (Дт 60.02 Кт 51) и <strong>не включается</strong> в капвложения до факта поставки.</li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Первоначальная стоимость = ${fmtNum(priceNoVat)} + ${fmtNum(delivery)} + ${fmtNum(assembly)} + ${fmtNum(dismantleProv)} = <strong>${fmtNum(answer)} руб.</strong> (Дт 01 Кт 08)</p>
+            `
+          };
+        }
+      },
+      {
+        id: 't7_2',
+        topic: 7,
+        title: 'Задача 7.2. Линейная амортизация ОС с учетом ликвидационной стоимости',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const initialCost = useDefault ? 780000 : randInt(600000, 1200000, 60000);
+          const salvageVal = useDefault ? 60000 : randInt(40000, 120000, 20000);
+          const spiYears = useDefault ? 5 : randInt(4, 8, 1);
+          const months = spiYears * 12;
+          const answer = Number(((initialCost - salvageVal) / months).toFixed(2));
+
+          return {
+            text: `Первоначальная стоимость грузового автомобиля составляет <strong>${fmtNum(initialCost)} руб.</strong> Срок полезного использования (СПИ) установлен равным <strong>${spiYears} годам (${months} мес.)</strong>. Ожидаемая ликвидационная стоимость автомобиля по окончании СПИ оценена в <strong>${fmtNum(salvageVal)} руб.</strong><br><br>Рассчитайте <strong>ежемесячную сумму амортизации</strong> линейным способом (с точностью до копеек).`,
+            hint: 'При линейном методе по ФСБУ 6/2020 амортизируется разность между балансовой и ликвидационной стоимостью.',
+            answer,
+            solution: `
+              <p class="mb-2"><strong>Формула линейной амортизации (ФСБУ 6/2020):</strong></p>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs mb-2">А_мес = (Балансовая стоимость − Ликвидационная стоимость) / Оставшийся СПИ (в мес.)</p>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">А_мес = (${fmtNum(initialCost)} − ${fmtNum(salvageVal)}) / ${months} = ${fmtNum(initialCost - salvageVal)} / ${months} = <strong>${fmtNum(answer)} руб.</strong></p>
+              <p class="text-xs text-slate-500 mt-1">Проводка: Дт 20 (25, 26, 44) Кт 02.</p>
+            `
+          };
+        }
+      },
+      {
+        id: 't7_3',
+        topic: 7,
+        title: 'Задача 7.3. Амортизация ОС способом уменьшаемого остатка (2-й год)',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const initialCost = useDefault ? 500000 : randInt(400000, 1000000, 100000);
+          const spiYears = useDefault ? 5 : [4, 5, 8][randInt(0, 2)];
+          const coeff = useDefault ? 2 : 2;
+          const normRate = 100 / spiYears;
+          const accelRate = (normRate * coeff) / 100;
+          const year1Depr = Math.round(initialCost * accelRate);
+          const residualAfterY1 = initialCost - year1Depr;
+          const answer = Number((residualAfterY1 * accelRate).toFixed(2));
+
+          return {
+            text: `Первоначальная стоимость высокотехнологичного оборудования составляет <strong>${fmtNum(initialCost)} руб.</strong> Срок полезного использования — <strong>${spiYears} лет</strong>, ликвидационная стоимость равна нулю. Организация начисляет амортизацию <strong>способом уменьшаемого остатка</strong> с коэффициентом ускорения <strong>${coeff}</strong>.<br><br>Рассчитайте <strong>годовую сумму амортизации за 2-й год эксплуатации</strong>.`,
+            hint: '1) Годовая норма = (100% / СПИ) × Коэффициент. 2) Найдите амортизацию 1-го года и остаточную стоимость на начало 2-го года. 3) Умножьте остаточную стоимость на ускоренную норму.',
+            answer,
+            solution: `
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Годовая норма амортизации с учетом коэффициента ${coeff}: (100% / ${spiYears}) × ${coeff} = <strong>${normRate * coeff}%</strong>.</li>
+                <li>Амортизация за 1-й год: ${fmtNum(initialCost)} × ${normRate * coeff}% = <strong>${fmtNum(year1Depr)} руб.</strong></li>
+                <li>Остаточная стоимость на начало 2-го года: ${fmtNum(initialCost)} − ${fmtNum(year1Depr)} = <strong>${fmtNum(residualAfterY1)} руб.</strong></li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Амортизация за 2-й год = ${fmtNum(residualAfterY1)} × ${normRate * coeff}% = <strong>${fmtNum(answer)} руб.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't7_4',
+        topic: 7,
+        title: 'Задача 7.4. Амортизация ОС пропорционально объему продукции',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const initialCost = useDefault ? 950000 : randInt(800000, 1500000, 50000);
+          const salvageVal = useDefault ? 50000 : randInt(50000, 150000, 25000);
+          const totalVolume = useDefault ? 180000 : randInt(100000, 300000, 20000);
+          const factVolume = useDefault ? 12000 : randInt(8000, 25000, 1000);
+          const answer = Number((((initialCost - salvageVal) * factVolume) / totalVolume).toFixed(2));
+
+          return {
+            text: `Первоначальная стоимость пресса — <strong>${fmtNum(initialCost)} руб.</strong>, ликвидационная стоимость — <strong>${fmtNum(salvageVal)} руб.</strong> Предполагаемый объем выпуска деталей за весь СПИ составляет <strong>${fmtNum(totalVolume)} шт.</strong> В отчетном месяце на прессе произведено <strong>${fmtNum(factVolume)} шт.</strong><br><br>Определите <strong>сумму амортизации за отчетный месяц</strong>.`,
+            hint: 'Умножьте амортизируемую величину (ПС − ЛС) на долю фактического выпуска в общем плановом объеме. Считать пропорционально выручке запрещено!',
+            answer,
+            solution: `
+              <p class="mb-2"><strong>Расчет пропорционально натуральному объему:</strong></p>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs mb-2">А_мес = (ПС − ЛС) × (Факт. объем / Плановый объем за весь СПИ)</p>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">А_мес = (${fmtNum(initialCost)} − ${fmtNum(salvageVal)}) × (${fmtNum(factVolume)} / ${fmtNum(totalVolume)}) = ${fmtNum(initialCost - salvageVal)} × ${(factVolume/totalVolume).toFixed(4)} = <strong>${fmtNum(answer)} руб.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't7_5',
+        topic: 7,
+        title: 'Задача 7.5. Финансовый результат от выбытия (продажи) объекта ОС',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const initialCost = useDefault ? 500000 : randInt(400000, 800000, 50000);
+          const accDepr = useDefault ? 320000 : randInt(150000, 350000, 25000);
+          const salePriceNoVat = useDefault ? 210000 : randInt(180000, 420000, 15000);
+          const vat = Math.round(salePriceNoVat * 0.2);
+          const dismantlingCost = useDefault ? 10000 : randInt(5000, 20000, 5000);
+          const residual = initialCost - accDepr;
+          const answer = salePriceNoVat - residual - dismantlingCost;
+
+          return {
+            text: `Компания продает станок за <strong>${fmtNum(salePriceNoVat + vat)} руб.</strong> (в т.ч. НДС 20% — <strong>${fmtNum(vat)} руб.</strong>). Первоначальная стоимость станка — <strong>${fmtNum(initialCost)} руб.</strong>, накопленная амортизация на дату продажи — <strong>${fmtNum(accDepr)} руб.</strong> Расходы на демонтаж перед передачей покупателю составили <strong>${fmtNum(dismantlingCost)} руб.</strong> (без НДС).<br><br>Определите <strong>финансовый результат (прибыль или убыток со знаком «−») от продажи ОС</strong>.`,
+            hint: 'Фин. результат = Выручка без НДС − Остаточная стоимость (ПС − Амортизация) − Расходы на выбытие.',
+            answer,
+            solution: `
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Выручка от продажи (без НДС): ${fmtNum(salePriceNoVat + vat)} − ${fmtNum(vat)} = <strong>${fmtNum(salePriceNoVat)} руб.</strong> (Дт 62 Кт 91.01)</li>
+                <li>Остаточная (балансовая) стоимость: ${fmtNum(initialCost)} − ${fmtNum(accDepr)} = <strong>${fmtNum(residual)} руб.</strong> (Дт 02 Кт 01, затем Дт 91.02 Кт 01)</li>
+                <li>Расходы на демонтаж: <strong>${fmtNum(dismantlingCost)} руб.</strong> (Дт 91.02 Кт 60/70)</li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Фин. результат = ${fmtNum(salePriceNoVat)} − ${fmtNum(residual)} − ${fmtNum(dismantlingCost)} = <strong>${fmtNum(answer)} руб.</strong> (${answer >= 0 ? 'прибыль' : 'убыток'})</p>
+            `
+          };
+        }
+      },
+
+      // ---------------- ТЕМА 8: НМА И ДЕЛОВАЯ РЕПУТАЦИЯ ----------------
+      {
+        id: 't8_1',
+        topic: 8,
+        title: 'Задача 8.1. Формирование первоначальной стоимости НМА (счет 04)',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const exclRight = useDefault ? 10000 : randInt(10000, 50000, 5000);
+          const regFee = useDefault ? 2000 : randInt(2000, 10000, 1000);
+          const answer = exclRight + regFee;
+
+          return {
+            text: `Организация приобрела исключительное право на объект интеллектуальной собственности по договору за <strong>${fmtNum(exclRight)} руб.</strong> (Дт 08 Кт 60). Дополнительно были оплачены государственная пошлина и услуги по регистрации перехода права в размере <strong>${fmtNum(regFee)} руб.</strong> (Дт 08 Кт 51).<br><br>Определите <strong>первоначальную стоимость НМА</strong>, по которой объект принимается к учету проводкой Дт 04 Кт 08.`,
+            hint: 'В первоначальную стоимость НМА включаются все затраты на приобретение и доведение актива до состояния пригодности (включая пошлины и услуги регистрации).',
+            answer,
+            solution: `
+              <p class="mb-2"><strong>Корреспонденция счетов:</strong></p>
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Дт 08 Кт 60 — ${fmtNum(exclRight)} руб. (приобретение исключительного права)</li>
+                <li>Дт 08 Кт 51 — ${fmtNum(regFee)} руб. (оплата пошлины и услуг регистрации)</li>
+                <li>Дт 04 Кт 08 — <strong>${fmtNum(answer)} руб.</strong> (принятие НМА к учету по первоначальной стоимости)</li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Первоначальная стоимость = ${fmtNum(exclRight)} + ${fmtNum(regFee)} = <strong>${fmtNum(answer)} руб.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't8_2',
+        topic: 8,
+        title: 'Задача 8.2. Накопленная амортизация НМА за 2 года (счет 05)',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const initialCost = useDefault ? 12000 : randInt(12000, 60000, 6000);
+          const monthlyAmort = useDefault ? 200 : randInt(200, 1000, 100);
+          const years = useDefault ? 2 : randInt(2, 4, 1);
+          const months = years * 12;
+          const answer = monthlyAmort * months;
+
+          return {
+            text: `Первоначальная стоимость НМА составляет <strong>${fmtNum(initialCost)} руб.</strong> Ежемесячная сумма амортизации равна <strong>${fmtNum(monthlyAmort)} руб./мес.</strong><br><br>Рассчитайте <strong>сумму накопленной амортизации НМА за ${years} года (${months} мес.)</strong>.`,
+            hint: 'Умножьте ежемесячную сумму амортизации на количество месяцев эксплуатации (в 1 году = 12 месяцев).',
+            answer,
+            solution: `
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs mb-2">Накопленная амортизация = ${fmtNum(monthlyAmort)} руб./мес. × (${years} × 12 мес.) = ${fmtNum(monthlyAmort)} × ${months} = <strong>${fmtNum(answer)} руб.</strong></p>
+              <p class="text-xs text-slate-500">Амортизация НМА начисляется по кредиту счета 05 (Дт 20/26/44 Кт 05).</p>
+            `
+          };
+        }
+      },
+      {
+        id: 't8_3',
+        topic: 8,
+        title: 'Задача 8.3. Остаточная (балансовая) стоимость НМА',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const initialCost = useDefault ? 12000 : randInt(18000, 72000, 6000);
+          const monthlyAmort = useDefault ? 200 : randInt(250, 1000, 50);
+          const years = useDefault ? 2 : randInt(2, 3, 1);
+          const accAmort = monthlyAmort * years * 12;
+          const answer = initialCost - accAmort;
+
+          return {
+            text: `Первоначальная стоимость НМА (счет 04) составляет <strong>${fmtNum(initialCost)} руб.</strong> Ежемесячная амортизация — <strong>${fmtNum(monthlyAmort)} руб./мес.</strong><br><br>Определите <strong>остаточную (балансовую) стоимость НМА через ${years} года (${years * 12} мес.)</strong>.`,
+            hint: 'Остаточная стоимость НМА = Первоначальная стоимость (Дт 04) − Накопленная амортизация (Кт 05).',
+            answer,
+            solution: `
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Накопленная амортизация за ${years} года: ${fmtNum(monthlyAmort)} × ${years * 12} = <strong>${fmtNum(accAmort)} руб.</strong></li>
+                <li>Остаточная стоимость: ${fmtNum(initialCost)} − ${fmtNum(accAmort)} = <strong>${fmtNum(answer)} руб.</strong></li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Сальдо 04 (${fmtNum(initialCost)}) − Сальдо 05 (${fmtNum(accAmort)}) = <strong>${fmtNum(answer)} руб.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't8_4',
+        topic: 8,
+        title: 'Задача 8.4. Оценка деловой репутации (гудвила) при покупке бизнеса',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const purchasePrice = useDefault ? 4500000 : randInt(3000000, 7000000, 500000);
+          const assetsFair = useDefault ? 5200000 : purchasePrice + randInt(500000, 1500000, 250000);
+          const liabilitiesFair = useDefault ? 1400000 : randInt(800000, 2000000, 200000);
+          const netAssets = assetsFair - liabilitiesFair;
+          const answer = purchasePrice - netAssets;
+
+          return {
+            text: `Компания приобрела предприятие как имущественный комплекс за <strong>${fmtNum(purchasePrice)} руб.</strong> Справедливая стоимость идентифицируемых активов приобретаемого бизнеса составила <strong>${fmtNum(assetsFair)} руб.</strong>, а справедливая стоимость принятых обязательств — <strong>${fmtNum(liabilitiesFair)} руб.</strong><br><br>Определите <strong>величину деловой репутации (гудвила)</strong>, возникающей при данной сделке (положительной или отрицательной со знаком «−»).`,
+            hint: '1) Найдите справедливую стоимость чистых активов = Активы − Обязательства. 2) Гудвил = Цена покупки бизнеса − Чистые активы.',
+            answer,
+            solution: `
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Справедливая стоимость чистых активов: ${fmtNum(assetsFair)} − ${fmtNum(liabilitiesFair)} = <strong>${fmtNum(netAssets)} руб.</strong></li>
+                <li>Деловая репутация (гудвил): ${fmtNum(purchasePrice)} − ${fmtNum(netAssets)} = <strong>${fmtNum(answer)} руб.</strong></li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">${answer >= 0 ? 'Положительный гудвил (актив, проверяется на обесценение)' : 'Отрицательный гудвил (доход от выгодной покупки, Кт 91.01)'} = <strong>${fmtNum(answer)} руб.</strong></p>
+            `
+          };
+        }
+      },
+
+      // ---------------- ТЕМА 9: ОПЛАТА ТРУДА ----------------
+      {
+        id: 't9_1',
+        topic: 9,
+        title: 'Задача 9.1. Расчет удержанного НДФЛ и суммы зарплаты к выплате «на руки»',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const salary = useDefault ? 80000 : randInt(60000, 120000, 5000);
+          const bonus = useDefault ? 20000 : randInt(10000, 30000, 5000);
+          const gross = salary + bonus;
+          const ndfl = Math.round(gross * 0.13);
+          const voluntaryDeduction = useDefault ? 3000 : randInt(2000, 5000, 500);
+          const answer = gross - ndfl - voluntaryDeduction;
+
+          return {
+            text: `Сотруднику за месяц начислен должностной оклад <strong>${fmtNum(salary)} руб.</strong> и производственная премия <strong>${fmtNum(bonus)} руб.</strong> Стандартные налоговые вычеты не применяются (ставка НДФЛ — 13%). По письменному заявлению работника из его зарплаты удерживается взнос в негосударственный пенсионный фонд в сумме <strong>${fmtNum(voluntaryDeduction)} руб.</strong><br><br>Рассчитайте сумму <strong>заработной платы к выплате «на руки»</strong>.`,
+            hint: 'Сложите оклад и премию (начислено), вычтите НДФЛ 13% и сумму удержания по заявлению.',
+            answer,
+            solution: `
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Всего начислено (Дт 20/26 Кт 70): ${fmtNum(salary)} + ${fmtNum(bonus)} = <strong>${fmtNum(gross)} руб.</strong></li>
+                <li>Удержан НДФЛ 13% (Дт 70 Кт 68): ${fmtNum(gross)} × 13% = <strong>${fmtNum(ndfl)} руб.</strong></li>
+                <li>Удержание по заявлению (Дт 70 Кт 76): <strong>${fmtNum(voluntaryDeduction)} руб.</strong></li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">К выплате на руки = ${fmtNum(gross)} − ${fmtNum(ndfl)} − ${fmtNum(voluntaryDeduction)} = <strong>${fmtNum(answer)} руб.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't9_2',
+        topic: 9,
+        title: 'Задача 9.2. Лимит удержаний по исполнительному листу (ст. 138 ТК РФ)',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const gross = useDefault ? 100000 : randInt(70000, 150000, 10000);
+          const ndfl = Math.round(gross * 0.13);
+          const netAfterTax = gross - ndfl;
+          const limitPct = useDefault ? 50 : [20, 50][randInt(0, 1)];
+          const answer = Number((netAfterTax * (limitPct / 100)).toFixed(2));
+
+          return {
+            text: `Работнику начислена заработная плата за месяц в сумме <strong>${fmtNum(gross)} руб.</strong> (НДФЛ 13% составляет <strong>${fmtNum(ndfl)} руб.</strong>). В организацию поступил исполнительный лист, по которому предельный размер удержаний в данном случае установлен законом в размере <strong>${limitPct}%</strong>.<br><br>Определите <strong>максимально допустимую сумму удержания</strong> в данном месяце.`,
+            hint: `Лимит ${limitPct}% рассчитывается от суммы, оставшейся ПОСЛЕ удержания НДФЛ (а не от начисленной брутто-зарплаты)!`,
+            answer,
+            solution: `
+              <p class="mb-2"><strong>Правило расчета лимита удержаний (ст. 138 ТК РФ):</strong></p>
+              <p class="text-xs mb-2">Ограничение размера удержаний применяется к заработной плате, <strong>оставшейся после вычета НДФЛ</strong>.</p>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">База для лимита = ${fmtNum(gross)} − ${fmtNum(ndfl)} = ${fmtNum(netAfterTax)} руб.<br>Макс. удержание (${limitPct}%) = ${fmtNum(netAfterTax)} × ${limitPct}% = <strong>${fmtNum(answer)} руб.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't9_3',
+        topic: 9,
+        title: 'Задача 9.3. Общая сумма расходов работодателя по оплате труда (ФОТ + взносы)',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const wages = useDefault ? 450000 : randInt(300000, 800000, 50000);
+          const rate = useDefault ? 30 : 30;
+          const contrib = Math.round(wages * (rate / 100));
+          const answer = wages + contrib;
+
+          return {
+            text: `Фонд начисленной заработной платы работников основного производства за месяц составил <strong>${fmtNum(wages)} руб.</strong> (Дт 20 Кт 70). Тариф страховых взносов работодателя по единому тарифу составляет <strong>${rate}%</strong> (Дт 20 Кт 69). НДФЛ удержан в размере 13%.<br><br>Определите <strong>общую сумму расходов организации по обычным видам деятельности, связанную с оплатой труда</strong> за месяц.`,
+            hint: 'НДФЛ удерживается из зарплаты работников (не увеличивает расходы компании), а страховые взносы начисляются СВЕРХ зарплаты за счет работодателя!',
+            answer,
+            solution: `
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Начислена зарплата (расход компании): <strong>${fmtNum(wages)} руб.</strong> (Дт 20 Кт 70)</li>
+                <li>Начислены страховые взносы 30% сверх зарплаты (расход компании): ${fmtNum(wages)} × 30% = <strong>${fmtNum(contrib)} руб.</strong> (Дт 20 Кт 69)</li>
+                <li>НДФЛ (Дт 70 Кт 68) является удержанием из дохода работника и не увеличивает затраты организации.</li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Итого расходы работодателя = ${fmtNum(wages)} + ${fmtNum(contrib)} = <strong>${fmtNum(answer)} руб.</strong></p>
+            `
+          };
+        }
+      },
+
+      // ---------------- ТЕМА 10: МПЗ И ОЦЕНКА ЗАПАСОВ ----------------
+      {
+        id: 't10_1',
+        topic: 10,
+        title: 'Задача 10.1. Оценка остатка МПЗ по методу средней себестоимости',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const q0 = useDefault ? 15 : randInt(10, 20, 5);
+          const p0 = useDefault ? 16 : randInt(14, 18, 1);
+          const q1 = useDefault ? 25 : randInt(20, 35, 5);
+          const p1 = useDefault ? 18 : p0 + 2;
+          const q2 = useDefault ? 35 : randInt(30, 45, 5);
+          const p2 = useDefault ? 20 : p1 + 2;
+
+          const totalQty = q0 + q1 + q2;
+          const totalSum = q0 * p0 + q1 * p1 + q2 * p2;
+          const endQty = 10;
+          const soldQty = totalQty - endQty;
+          const avgPrice = Number((totalSum / totalQty).toFixed(2));
+          const answer = Number((avgPrice * endQty).toFixed(2));
+
+          return {
+            text: `<strong>Движение материалов за апрель:</strong>
+              <div class="overflow-x-auto my-3">
+                <table class="min-w-full text-xs border border-slate-200 rounded-lg overflow-hidden">
+                  <thead class="bg-slate-100 text-slate-700 font-semibold">
+                    <tr>
+                      <th class="px-3 py-2 text-left border-b">Дата / Операция</th>
+                      <th class="px-3 py-2 text-right border-b">Кол-во (ед.)</th>
+                      <th class="px-3 py-2 text-right border-b">Цена (руб.)</th>
+                      <th class="px-3 py-2 text-right border-b">Сумма (руб.)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200 bg-white">
+                    <tr><td class="px-3 py-1.5">Остаток на 1 апреля</td><td class="px-3 py-1.5 text-right">${q0}</td><td class="px-3 py-1.5 text-right">${p0}</td><td class="px-3 py-1.5 text-right">${q0 * p0}</td></tr>
+                    <tr><td class="px-3 py-1.5">Поступление 10 апреля</td><td class="px-3 py-1.5 text-right">${q1}</td><td class="px-3 py-1.5 text-right">${p1}</td><td class="px-3 py-1.5 text-right">${q1 * p1}</td></tr>
+                    <tr><td class="px-3 py-1.5">Поступление 20 апреля</td><td class="px-3 py-1.5 text-right">${q2}</td><td class="px-3 py-1.5 text-right">${p2}</td><td class="px-3 py-1.5 text-right">${q2 * p2}</td></tr>
+                    <tr class="bg-slate-50 font-bold"><td class="px-3 py-1.5">Итого с остатком</td><td class="px-3 py-1.5 text-right">${totalQty}</td><td class="px-3 py-1.5 text-right">—</td><td class="px-3 py-1.5 text-right">${totalSum}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              За апрель израсходовано/продано <strong>${soldQty} ед.</strong>, остаток на 30 апреля составляет <strong>${endQty} ед.</strong><br>
+              Рассчитайте <strong>стоимость остатка (${endQty} ед.) на 30 апреля по методу средней себестоимости</strong> (среднюю цену предварительно округлите до 2 знаков после запятой).`,
+            hint: '1) Найдите среднюю цену = Общая сумма / Общее кол-во (округлите до 0.01). 2) Умножьте среднюю цену на остаток (10 ед.).',
+            answer,
+            solution: `
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Средняя цена единицы: ${totalSum} / ${totalQty} = <strong>${avgPrice} руб./ед.</strong></li>
+                <li>Стоимость остатка на 30 апреля (${endQty} ед.): ${avgPrice} × ${endQty} = <strong>${answer} руб.</strong></li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Остаток по средней = ${avgPrice} × ${endQty} = <strong>${answer} руб.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't10_2',
+        topic: 10,
+        title: 'Задача 10.2. Оценка остатка МПЗ по методу ФИФО',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const q0 = useDefault ? 15 : randInt(10, 20, 5);
+          const p0 = useDefault ? 16 : randInt(14, 18, 1);
+          const q1 = useDefault ? 25 : randInt(20, 35, 5);
+          const p1 = useDefault ? 18 : p0 + 2;
+          const q2 = useDefault ? 35 : randInt(30, 45, 5);
+          const p2 = useDefault ? 20 : p1 + 2;
+          const totalQty = q0 + q1 + q2;
+          const endQty = 10;
+          const soldQty = totalQty - endQty;
+          const answer = endQty * p2;
+
+          return {
+            text: `По данным движения запасов (нач. остаток ${q0} ед. по ${p0} руб., поступление 10 апр. ${q1} ед. по ${p1} руб., поступление 20 апр. ${q2} ед. по ${p2} руб.; всего ${totalQty} ед. на ${q0*p0+q1*p1+q2*p2} руб.) за месяц списано <strong>${soldQty} ед.</strong>, остаток на конец месяца — <strong>${endQty} ед.</strong><br><br>Определите <strong>стоимость остатка (${endQty} ед.) на конец месяца по методу ФИФО</strong>.`,
+            hint: 'ФИФО («первым пришел — первым ушел»): списываем сверху начиная с самых ранних партий, значит на остатке остаются единицы из ПОСЛЕДНЕЙ партии.',
+            answer,
+            solution: `
+              <p class="mb-2 text-xs"><strong>Метод ФИФО (First-In, First-Out):</strong></p>
+              <p class="text-xs mb-2">Первыми выбывают самые ранние партии («идем сверху»): списаны все ${q0} ед. по ${p0} руб., все ${q1} ед. по ${p1} руб. и ${q2 - endQty} ед. из последней партии по ${p2} руб. На остатке лежат <strong>${endQty} ед. из последней партии по цене ${p2} руб.</strong></p>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Остаток ФИФО = ${endQty} ед. × ${p2} руб. = <strong>${answer} руб.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't10_3',
+        topic: 10,
+        title: 'Задача 10.3. Оценка остатка МПЗ по методу ЛИФО (аналитически)',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const q0 = useDefault ? 15 : randInt(15, 25, 5);
+          const p0 = useDefault ? 16 : randInt(14, 18, 1);
+          const q1 = useDefault ? 25 : randInt(20, 35, 5);
+          const p1 = useDefault ? 18 : p0 + 2;
+          const q2 = useDefault ? 35 : randInt(30, 45, 5);
+          const p2 = useDefault ? 20 : p1 + 2;
+          const totalQty = q0 + q1 + q2;
+          const endQty = 10;
+          const soldQty = totalQty - endQty;
+          const answer = endQty * p0;
+
+          return {
+            text: `По тем же данным (нач. остаток ${q0} ед. по ${p0} руб., поступление 10 апр. ${q1} ед. по ${p1} руб., поступление 20 апр. ${q2} ед. по ${p2} руб.; всего ${totalQty} ед.) за месяц списано <strong>${soldQty} ед.</strong>, остаток на конец месяца — <strong>${endQty} ед.</strong><br><br>Определите <strong>стоимость остатка (${endQty} ед.) на конец месяца по методу ЛИФО</strong> (метод отменен в МСФО и РПБУ с 2015 г., используется в учебных целях для сравнения методов).`,
+            hint: 'ЛИФО («последним пришел — первым ушел»): списываем снизу начиная с последних поступлений, значит на остатке остаются единицы из САМОЙ ПЕРВОЙ партии.',
+            answer,
+            solution: `
+              <p class="mb-2 text-xs"><strong>Метод ЛИФО (Last-In, First-Out — отменен в МСФО и РПБУ/НУ РФ с 2015 г.):</strong></p>
+              <p class="text-xs mb-2">Первыми выбывают самые поздние партии («идем снизу»): списаны ${q2} ед. по ${p2} руб., ${q1} ед. по ${p1} руб. и ${q0 - endQty} ед. из начального остатка по ${p0} руб. На остатке остаются <strong>${endQty} ед. из начального остатка по цене ${p0} руб.</strong></p>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Остаток ЛИФО = ${endQty} ед. × ${p0} руб. = <strong>${answer} руб.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't10_4',
+        topic: 10,
+        title: 'Задача 10.4. Оценка выбытия запасов методом сплошной идентификации',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const pA = useDefault ? 42000 : randInt(30000, 50000, 2000);
+          const pB = useDefault ? 45000 : randInt(35000, 55000, 2000);
+          const pC = useDefault ? 48000 : randInt(40000, 60000, 2000);
+          const answer = pA + pC;
+
+          return {
+            text: `Автосалон учитывает автомобили по <strong>методу себестоимости каждой единицы (сплошной идентификации)</strong>. На складе числятся три автомобиля одной модели с разными VIN-номерами: VIN-01 (себестоимость <strong>${fmtNum(pA)} руб.</strong>), VIN-02 (себестоимость <strong>${fmtNum(pB)} руб.</strong>), VIN-03 (себестоимость <strong>${fmtNum(pC)} руб.</strong>). В отчетном месяце покупателям переданы автомобили <strong>VIN-01 и VIN-03</strong>.<br><br>Определите <strong>себестоимость проданных автомобилей</strong>, списываемую в дебет счета 90.02.`,
+            hint: 'При сплошной идентификации списывается точная индивидуальная себестоимость именно тех единиц, которые были фактически проданы.',
+            answer,
+            solution: `
+              <p class="mb-2 text-xs"><strong>Метод сплошной идентификации (ФСБУ 5/2019):</strong></p>
+              <p class="text-xs mb-2">Применяется для запасов, которые не могут обычным образом заменять друг друга (уникальные товары, автомобили, ювелирные изделия). Списывается конкретная себестоимость выбывших экземпляров.</p>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Себестоимость продаж = ${fmtNum(pA)} (VIN-01) + ${fmtNum(pC)} (VIN-03) = <strong>${fmtNum(answer)} руб.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't10_5',
+        topic: 10,
+        title: 'Задача 10.5. Валовая прибыль при продаже товаров (метод ФИФО)',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const q0 = useDefault ? 15 : randInt(10, 20, 5);
+          const p0 = useDefault ? 16 : randInt(14, 18, 1);
+          const q1 = useDefault ? 25 : randInt(20, 30, 5);
+          const p1 = useDefault ? 18 : p0 + 2;
+          const q2 = useDefault ? 35 : randInt(25, 40, 5);
+          const p2 = useDefault ? 20 : p1 + 2;
+          const totalSum = q0 * p0 + q1 * p1 + q2 * p2;
+          const totalQty = q0 + q1 + q2;
+          const endQty = 10;
+          const soldQty = totalQty - endQty;
+          const sellPrice = useDefault ? 25 : p2 + 5;
+
+          const revenue = soldQty * sellPrice;
+          const cogsFifo = totalSum - endQty * p2;
+          const answer = revenue - cogsFifo;
+
+          return {
+            text: `Запасы товара составляли: нач. остаток ${q0} ед. по ${p0} руб., поступление 10 апр. — ${q1} ед. по ${p1} руб., поступление 20 апр. — ${q2} ед. по ${p2} руб. (всего ${totalQty} ед. на сумму <strong>${totalSum} руб.</strong>). За месяц продано <strong>${soldQty} ед.</strong> по продажной цене <strong>${sellPrice} руб./ед.</strong> (без НДС). Оценка при выбытии ведется методом <strong>ФИФО</strong>.<br><br>Рассчитайте <strong>валовую прибыль</strong> от продажи товаров.`,
+            hint: 'Валовая прибыль = Выручка (Кол-во × Цена продажи) − Себестоимость продаж по ФИФО (Общая стоимость запасов − Остаток ФИФО).',
+            answer,
+            solution: `
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Выручка от реализации: ${soldQty} × ${sellPrice} = <strong>${revenue} руб.</strong></li>
+                <li>Остаток на конец (10 ед. по ФИФО): 10 × ${p2} = <strong>${endQty * p2} руб.</strong></li>
+                <li>Себестоимость продаж по ФИФО: ${totalSum} − ${endQty * p2} = <strong>${cogsFifo} руб.</strong></li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Валовая прибыль = ${revenue} − ${cogsFifo} = <strong>${answer} руб.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't10_6',
+        topic: 10,
+        title: 'Задача 10.6. Обесценение запасов на отчетную дату (ФСБУ 5/2019)',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const factCost = useDefault ? 500000 : randInt(400000, 900000, 50000);
+          const estSalePrice = useDefault ? 460000 : factCost - randInt(20000, 60000, 10000);
+          const sellingCosts = useDefault ? 30000 : randInt(20000, 50000, 5000);
+          const nrv = estSalePrice - sellingCosts;
+          const answer = factCost - nrv;
+
+          return {
+            text: `На отчетную дату фактическая себестоимость партии готовой продукции на складе составляет <strong>${fmtNum(factCost)} руб.</strong> Вследствие снижения рыночных цен предполагаемая цена продажи этой партии равна <strong>${fmtNum(estSalePrice)} руб.</strong>, а ожидаемые затраты на предпродажную подготовку и доставку покупателю — <strong>${fmtNum(sellingCosts)} руб.</strong><br><br>Определите <strong>величину резерва под обесценение запасов</strong>, который необходимо создать на отчетную дату.`,
+            hint: '1) Найдите чистую стоимость продажи (ЧСП) = Предполагаемая цена продажи − Затраты на продажу. 2) Если Факт. себестоимость > ЧСП, резерв равен их разнице.',
+            answer,
+            solution: `
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Чистая стоимость продажи (ЧСП): ${fmtNum(estSalePrice)} − ${fmtNum(sellingCosts)} = <strong>${fmtNum(nrv)} руб.</strong></li>
+                <li>По ФСБУ 5/2019 запасы оцениваются по наименьшей из фактической себестоимости (${fmtNum(factCost)}) и ЧСП (${fmtNum(nrv)}).</li>
+                <li>Резерв под обесценение: ${fmtNum(factCost)} − ${fmtNum(nrv)} = <strong>${fmtNum(answer)} руб.</strong> (Дт 90.02 Кт 14).</li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Резерв = ${fmtNum(factCost)} − (${fmtNum(estSalePrice)} − ${fmtNum(sellingCosts)}) = <strong>${fmtNum(answer)} руб.</strong></p>
+            `
+          };
+        }
+      },
+
+      // ---------------- ТЕМА 11: ПРОИЗВОДСТВЕННЫЙ ЦИКЛ ----------------
+      {
+        id: 't11_1',
+        topic: 11,
+        title: 'Задача 11.1. Длительность производственного цикла (ПЦ)',
+        unit: 'дн.',
+        generate(useDefault = false) {
+          const basicOps = useDefault ? 12 : randInt(8, 20, 2);
+          const auxOps = useDefault ? 4 : randInt(2, 6, 1);
+          const naturalProc = useDefault ? 5 : randInt(3, 8, 1);
+          const techBreaks = useDefault ? 3 : randInt(2, 5, 1);
+          const regimeBreaks = useDefault ? 6 : randInt(4, 8, 1);
+          const answer = basicOps + auxOps + naturalProc + techBreaks + regimeBreaks;
+
+          return {
+            text: `Для изготовления партии изделий установлены следующие нормативы времени: базовые технологические операции — <strong>${basicOps} дн.</strong>, вспомогательные операции (контроль качества, транспортировка между цехами) — <strong>${auxOps} дн.</strong>, естественные процессы (сушка и охлаждение) — <strong>${naturalProc} дн.</strong>, перерывы по техническим условиям (ожидание партии, комплектование) — <strong>${techBreaks} дн.</strong>, режимные перерывы (выходные и межсменные) — <strong>${regimeBreaks} дн.</strong><br><br>Рассчитайте <strong>общую длительность производственного цикла (ПЦ)</strong> в днях.`,
+            hint: 'Производственный цикл включает период исполнения (базовые + вспомогательные операции), естественные процессы и все виды перерывов (технические + режимные).',
+            answer,
+            solution: `
+              <p class="mb-2 text-xs"><strong>Структура производственного цикла:</strong></p>
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Период исполнения = Базовые (${basicOps}) + Вспомогательные (${auxOps}) = ${basicOps + auxOps} дн.</li>
+                <li>Естественные процессы = ${naturalProc} дн. (Технологический цикл = ${basicOps + naturalProc} дн.)</li>
+                <li>Перерывы = Технические (${techBreaks}) + Режимные (${regimeBreaks}) = ${techBreaks + regimeBreaks} дн.</li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Длительность ПЦ = ${basicOps} + ${auxOps} + ${naturalProc} + ${techBreaks} + ${regimeBreaks} = <strong>${answer} дн.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't11_2',
+        topic: 11,
+        title: 'Задача 11.2. Влияние сокращения ПЦ на коэффициент оборачиваемости в году',
+        unit: 'обор.',
+        generate(useDefault = false) {
+          const oldCycle = useDefault ? 45 : [36, 40, 45, 60][randInt(0, 3)];
+          const newCycle = useDefault ? 30 : [20, 24, 30][randInt(0, 2)];
+          const oldTurns = Number((360 / oldCycle).toFixed(2));
+          const newTurns = Number((360 / newCycle).toFixed(2));
+          const answer = Number((newTurns - oldTurns).toFixed(2));
+
+          return {
+            text: `В результате внедрения автоматизированного склада и оптимизации логистики длительность производственного цикла сократилась с <strong>${oldCycle} дней</strong> до <strong>${newCycle} дней</strong>. Примите длительность финансового года равной <strong>360 дням</strong>.<br><br>На сколько <strong>увеличится количество оборотов производственного цикла за год</strong>?`,
+            hint: 'Количество оборотов = 360 / Длительность ПЦ. Найдите разницу между новым и старым количеством оборотов.',
+            answer,
+            solution: `
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Было оборотов в год: 360 / ${oldCycle} = <strong>${oldTurns} оборотов</strong></li>
+                <li>Стало оборотов в год: 360 / ${newCycle} = <strong>${newTurns} оборотов</strong></li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Прирост оборотов = ${newTurns} − ${oldTurns} = <strong>+${answer} оборота</strong></p>
+            `
+          };
+        }
+      },
+
+      // ---------------- ТЕМА 12: УЧЕТ ЗАТРАТ НА ПРОИЗВОДСТВО ----------------
+      {
+        id: 't12_1',
+        topic: 12,
+        title: 'Задача 12.1. Распределение общепроизводственных расходов (счет 25)',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const wageA = useDefault ? 300000 : randInt(200000, 400000, 50000);
+          const wageB = useDefault ? 200000 : randInt(100000, 300000, 50000);
+          const totalWage = wageA + wageB;
+          const opr25 = useDefault ? 150000 : randInt(100000, 250000, 25000);
+          const answer = Number(((opr25 * wageA) / totalWage).toFixed(2));
+
+          return {
+            text: `За отчетный месяц общепроизводственные расходы цеха (счет 25) составили <strong>${fmtNum(opr25)} руб.</strong> В цехе выпускаются два вида продукции: Изделие А и Изделие Б. Прямая заработная плата производственных рабочих составила: по Изделию А — <strong>${fmtNum(wageA)} руб.</strong>, по Изделию Б — <strong>${fmtNum(wageB)} руб.</strong> Базой распределения ОПР выбрана прямая оплата труда.<br><br>Определите <strong>сумму ОПР, списываемую на Изделие А</strong> (Дт 20/А Кт 25).`,
+            hint: 'Найдите долю прямой зарплаты Изделия А в общей прямой зарплате (А + Б) и умножьте на сумму счета 25.',
+            answer,
+            solution: `
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Общая база распределения (прямая ЗП): ${fmtNum(wageA)} + ${fmtNum(wageB)} = <strong>${fmtNum(totalWage)} руб.</strong></li>
+                <li>Доля Изделия А: ${fmtNum(wageA)} / ${fmtNum(totalWage)} = ${(wageA / totalWage).toFixed(4)}</li>
+                <li>ОПР на Изделие А: ${fmtNum(opr25)} × (${fmtNum(wageA)} / ${fmtNum(totalWage)}) = <strong>${fmtNum(answer)} руб.</strong></li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Дт 20 (Изделие А) Кт 25 — <strong>${fmtNum(answer)} руб.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't12_2',
+        topic: 12,
+        title: 'Задача 12.2. Себестоимость выпущенной продукции с учетом НЗП (счет 20)',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const wipStart = useDefault ? 85000 : randInt(50000, 120000, 10000);
+          const directMat = useDefault ? 340000 : randInt(250000, 500000, 25000);
+          const directLabor = useDefault ? 210000 : randInt(150000, 300000, 25000);
+          const opr25 = useDefault ? 95000 : randInt(60000, 140000, 10000);
+          const wipEnd = useDefault ? 60000 : randInt(40000, 90000, 10000);
+          const answer = wipStart + directMat + directLabor + opr25 - wipEnd;
+
+          return {
+            text: `По основному производству (счет 20) за месяц имеются следующие данные: незавершенное производство (НЗП) на начало месяца — <strong>${fmtNum(wipStart)} руб.</strong>; отпущены в производство основные материалы — <strong>${fmtNum(directMat)} руб.</strong>; начислена зарплата производственных рабочих со страховыми взносами — <strong>${fmtNum(directLabor)} руб.</strong>; списаны общепроизводственные расходы (счет 25) — <strong>${fmtNum(opr25)} руб.</strong> По данным инвентаризации НЗП на конец месяца составило <strong>${fmtNum(wipEnd)} руб.</strong><br><br>Рассчитайте <strong>фактическую производственную себестоимость выпущенной готовой продукции</strong> (Дт 43 Кт 20).`,
+            hint: 'Используйте балансовое уравнение счета 20: С_выпуска = НЗП_нач + Прямые затраты + ОПР − НЗП_кон.',
+            answer,
+            solution: `
+              <p class="mb-2 text-xs"><strong>Уравнение счета 20 «Основное производство»:</strong></p>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs mb-2">Сальдо_нач + Дебетовый оборот = Кредитовый оборот (Выпуск ГП) + Сальдо_кон</p>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Выпуск ГП = ${fmtNum(wipStart)} + (${fmtNum(directMat)} + ${fmtNum(directLabor)} + ${fmtNum(opr25)}) − ${fmtNum(wipEnd)} = <strong>${fmtNum(answer)} руб.</strong></p>
+            `
+          };
+        }
+      },
+      {
+        id: 't12_3',
+        topic: 12,
+        title: 'Задача 12.3. Полная vs сокращенная себестоимость единицы (закрытие счета 26)',
+        unit: 'руб./шт.',
+        generate(useDefault = false) {
+          const qty = useDefault ? 500 : [400, 500, 800, 1000][randInt(0, 3)];
+          const prodCosts = useDefault ? 400000 : qty * randInt(600, 1000, 100);
+          const oxr26 = useDefault ? 120000 : qty * randInt(150, 300, 50);
+          const fullUnitCost = (prodCosts + oxr26) / qty;
+          const directUnitCost = prodCosts / qty;
+          const answer = Number((fullUnitCost - directUnitCost).toFixed(2));
+
+          return {
+            text: `За месяц выпущено <strong>${fmtNum(qty)} шт.</strong> готовой продукции (НЗП на начало и конец отсутствует). Производственные затраты (прямые + ОПР) составили <strong>${fmtNum(prodCosts)} руб.</strong>, а общехозяйственные расходы (счет 26) — <strong>${fmtNum(oxr26)} руб.</strong><br><br>На сколько рублей <strong>полная производственная себестоимость 1 единицы</strong> (при списании счета 26 в Дт 20) выше, чем <strong>сокращенная производственная себестоимость 1 единицы</strong> (при списании счета 26 напрямую в Дт 90 как расходы периода)?`,
+            hint: 'Разница между полной и сокращенной себестоимостью единицы равна сумме ОХР (счет 26), приходящейся на 1 выпущенную единицу.',
+            answer,
+            solution: `
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Вариант 1 (счет 26 → Дт 20, полная себестоимость): (${fmtNum(prodCosts)} + ${fmtNum(oxr26)}) / ${qty} = <strong>${fmtNum(fullUnitCost)} руб./шт.</strong></li>
+                <li>Вариант 2 (счет 26 → Дт 90, директ-костинг): ${fmtNum(prodCosts)} / ${qty} = <strong>${fmtNum(directUnitCost)} руб./шт.</strong></li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">Разница = ${fmtNum(fullUnitCost)} − ${fmtNum(directUnitCost)} = ${fmtNum(oxr26)} / ${qty} = <strong>${fmtNum(answer)} руб./шт.</strong></p>
+            `
+          };
+        }
+      },
+
+      // ---------------- ТЕМА 6 (ДОПОЛНИТЕЛЬНО): УЧЕТ НДС ----------------
+      {
+        id: 't6_1',
+        topic: 6,
+        title: 'Задача 6.1. Выделение НДС из суммы с НДС (ставка 20/120)',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const base = useDefault ? 250000 : randInt(150000, 600000, 25000);
+          const vat = Math.round(base * 0.2);
+          const totalWithVat = base + vat;
+          const answer = vat;
+
+          return {
+            text: `Организация получила от покупателя предварительную оплату (аванс) в счет предстоящей поставки товаров в размере <strong>${fmtNum(totalWithVat)} руб.</strong>, в том числе НДС по ставке 20%.<br><br>Определите <strong>сумму НДС, подлежащую исчислению в бюджет с полученного аванса</strong> (расчетная ставка 20/120).`,
+            hint: 'Чтобы выделить НДС из суммы, включающей налог 20%, умножьте сумму на 20 и разделите на 120.',
+            answer,
+            solution: `
+              <p class="mb-2 text-xs"><strong>Расчетная ставка НДС 20/120 (п. 4 ст. 164 НК РФ):</strong></p>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">НДС = ${fmtNum(totalWithVat)} × 20 / 120 = <strong>${fmtNum(answer)} руб.</strong> (Дт 76.АВ Кт 68.НДС)</p>
+            `
+          };
+        }
+      },
+      {
+        id: 't6_2',
+        topic: 6,
+        title: 'Задача 6.2. Расчет суммы НДС к уплате в бюджет за налоговый период',
+        unit: 'руб.',
+        generate(useDefault = false) {
+          const salesNoVat = useDefault ? 1200000 : randInt(800000, 2000000, 100000);
+          const outVat = Math.round(salesNoVat * 0.2);
+          const purchNoVat = useDefault ? 750000 : randInt(400000, 900000, 50000);
+          const inVat = Math.round(purchNoVat * 0.2);
+          const missingInvoiceVat = useDefault ? 15000 : randInt(10000, 30000, 5000);
+          const answer = outVat - inVat;
+
+          return {
+            text: `За налоговый период (квартал) организация реализовала готовую продукцию на сумму <strong>${fmtNum(salesNoVat + outVat)} руб.</strong> (в т.ч. НДС 20% — <strong>${fmtNum(outVat)} руб.</strong>). За этот же квартал оприходованы материалы и получены счета-фактуры от поставщиков на сумму <strong>${fmtNum(purchNoVat + inVat)} руб.</strong> (в т.ч. НДС 20% — <strong>${fmtNum(inVat)} руб.</strong>). Кроме того, по одной поставке услуг на сумму НДС <strong>${fmtNum(missingInvoiceVat)} руб.</strong> счет-фактура от поставщика в данном квартале еще не получен.<br><br>Рассчитайте <strong>сумму НДС к уплате в бюджет</strong> за квартал.`,
+            hint: 'НДС к уплате = Исходящий НДС − Входящий НДС, по которому товары оприходованы И имеется надлежаще оформленный счет-фактура.',
+            answer,
+            solution: `
+              <ul class="list-disc pl-5 space-y-1 mb-2 text-xs">
+                <li>Исходящий НДС с реализации (Кт 68.НДС): <strong>${fmtNum(outVat)} руб.</strong></li>
+                <li>Налоговый вычет по оприходованным МПЗ со счетами-фактурами (Дт 68.НДС Кт 19): <strong>${fmtNum(inVat)} руб.</strong></li>
+                <li>НДС без счета-фактуры (${fmtNum(missingInvoiceVat)} руб.) к вычету в текущем квартале принять нельзя.</li>
+              </ul>
+              <p class="font-mono bg-slate-100 p-2 rounded-lg text-xs">НДС к уплате = ${fmtNum(outVat)} − ${fmtNum(inVat)} = <strong>${fmtNum(answer)} руб.</strong></p>
+            `
+          };
+        }
+      }
+    ];
+
+    const currentTaskInstances = {};
+    function initTaskInstances() {
+      TASK_TEMPLATES.forEach(tpl => {
+        currentTaskInstances[tpl.id] = tpl.generate(true);
+      });
+    }
+
+    // =========================================================================
+    // 3. БАЗА ТЕОРЕТИЧЕСКИХ ВОПРОСОВ (27 ВОПРОСОВ ПО ТЕМАМ 7–12 И НДС)
+    // =========================================================================
+    const THEORY_QUESTIONS = [
+      // Тема 7 (5 вопросов)
+      {
+        id: 'q7_1',
+        topic: 7,
+        question: 'Почему перечисленный поставщику аванс под поставку оборудования НЕ отражается на счете 08 «Вложения во внеоборотные активы»?',
+        options: [
+          'Потому что аванс является дебиторской задолженностью и еще не подтверждает переход рисков и получение объекта для доведения его до готовности',
+          'Потому что аванс сразу списывается на расходы текущего периода (Дт 91)',
+          'Потому что счет 08 используется только при строительстве зданий подрядным способом',
+          'Потому что авансы учитываются за балансом до момента оплаты всей суммы договора'
+        ],
+        correct: 0,
+        explanation: 'По ФСБУ 26/2020 суммы предварительной оплаты (авансы) до момента исполнения поставщиком обязательств учитываются в составе дебиторской задолженности (Дт 60.02 Кт 51) и не включаются в капитальные вложения.'
+      },
+      {
+        id: 'q7_2',
+        topic: 7,
+        question: 'В каком случае начисление амортизации по объекту основных средств приостанавливается согласно ФСБУ 6/2020?',
+        options: [
+          'При переводе объекта на консервацию на срок более 3 месяцев',
+          'Только если ликвидационная стоимость объекта стала равна или превысила его балансовую стоимость',
+          'Во время проведения капитального ремонта продолжительностью свыше 1 месяца',
+          'При временном простое цеха из-за отсутствия заказов'
+        ],
+        correct: 1,
+        explanation: 'ФСБУ 6/2020 отменил приостановку амортизации на время ремонта или консервации. Амортизация не начисляется только по неамортизируемым объектам и в случае, когда ликвидационная стоимость ≥ балансовой стоимости.'
+      },
+      {
+        id: 'q7_3',
+        topic: 7,
+        question: 'Какой из перечисленных объектов основных средств НЕ подлежит амортизации по ФСБУ 6/2020?',
+        options: [
+          'Производственный станок, переведенный на консервацию на 6 месяцев',
+          'Земельный участок и музейные предметы',
+          'Инвестиционная недвижимость, оцениваемая по первоначальной стоимости',
+          'Легковой автомобиль, используемый администрацией'
+        ],
+        correct: 1,
+        explanation: 'Не подлежат амортизации объекты, потребительские свойства которых с течением времени не изменяются (земельные участки, объекты природопользования, музейные предметы), инвестиционная недвижимость по переоцененной стоимости и мобилизационные законсервированные объекты.'
+      },
+      {
+        id: 'q7_4',
+        topic: 7,
+        question: 'Какой способ начисления амортизации ОС прямо запрещен стандартами (ФСБУ 6/2020 и МСФО IAS 16)?',
+        options: [
+          'Линейный способ',
+          'Способ уменьшаемого остатка',
+          'Пропорционально количеству продукции (натуральному объему работ)',
+          'Пропорционально выручке от продажи продукции, произведенной с использованием ОС'
+        ],
+        correct: 3,
+        explanation: 'Начисление амортизации исходя из выручки запрещено, так как выручка зависит не только от физического износа актива, но и от ценовой конъюнктуры, маркетинга и объемов продаж.'
+      },
+      {
+        id: 'q7_5',
+        topic: 7,
+        question: 'Когда ликвидационная стоимость объекта основных средств принимается равной нулю?',
+        options: [
+          'Всегда, если срок полезного использования превышает 5 лет',
+          'Если не ожидается поступлений от выбытия объекта в конце СПИ, либо ожидаемая сумма несущественна / не может быть надежно определена',
+          'Только для нематериальных активов, для ОС она всегда больше нуля',
+          'Если организация применяет линейный метод амортизации'
+        ],
+        correct: 1,
+        explanation: 'Согласно п. 31 ФСБУ 6/2020 ликвидационная стоимость считается равной нулю, если не ожидается поступлений от выбытия объекта в конце СПИ, ожидаемая к поступлению сумма не является существенной или не может быть определена.'
+      },
+
+      // Тема 8 (4 вопроса)
+      {
+        id: 'q8_1',
+        topic: 8,
+        question: 'Что происходит в бухгалтерском учете с деловой репутацией (гудвилом), созданной собственными силами организации?',
+        options: [
+          'Признается в составе НМА по рыночной оценке',
+          'Не признается активом в бухгалтерском учете вообще',
+          'Амортизируется в течение 20 лет',
+          'Отражается на счете 08 до момента продажи компании'
+        ],
+        correct: 1,
+        explanation: 'Деловая репутация (гудвил), созданная собственными силами организации, не отвечает критериям идентифицируемости и достоверной оценки затрат, поэтому в учете не признается (признается только приобретенный гудвил при покупке бизнеса).'
+      },
+      {
+        id: 'q8_2',
+        topic: 8,
+        question: 'Как учитывается положительная деловая репутация (гудвил), возникшая при приобретении предприятия как имущественного комплекса (по МСФО / ФСБУ 14/2022)?',
+        options: [
+          'Единовременно списывается на прочие расходы в день сделки',
+          'Учитывается как отдельный актив, НЕ амортируется, но ежегодно проверяется на обесценение',
+          'Амортизируется линейным способом в течение 5 лет',
+          'Относится на увеличение добавочного капитала (счет 83)'
+        ],
+        correct: 1,
+        explanation: 'По современным стандартам (МСФО IFRS 3 и ФСБУ 14/2022) приобретенный гудвил не амортизируется, а ежегодно (и при наличии признаков) тестируется на обесценение.'
+      },
+      {
+        id: 'q8_3',
+        topic: 8,
+        question: 'Как в учете отражается отрицательная деловая репутация (выгодная покупка бизнеса дешевле справедливой стоимости чистых активов)?',
+        options: [
+          'Единовременно относится на финансовые результаты в качестве прочих доходов (Кт 91.01)',
+          'Учитывается на счете 04 со знаком минус',
+          'Уменьшает уставный капитал покупателя',
+          'Распределяется равномерно на 10 лет'
+        ],
+        correct: 0,
+        explanation: 'Отрицательная деловая репутация (доход от выгодной покупки) в полной сумме относится на финансовые результаты организации в качестве прочих доходов (счет 91.01).'
+      },
+      {
+        id: 'q8_4',
+        topic: 8,
+        question: 'Какой из перечисленных признаков является обязательным для признания объекта нематериальным активом (НМА)?',
+        options: [
+          'Наличие материально-вещественной формы',
+          'Отсутствие материально-вещественной формы, способность приносить экономические выгоды и наличие контроля (исключительных прав / ограничения доступа иных лиц)',
+          'Предназначение для перепродажи в течение 12 месяцев',
+          'Наличие интеллектуальных и деловых качеств персонала организации'
+        ],
+        correct: 1,
+        explanation: 'НМА не имеет материально-вещественной формы, предназначен для использования в деятельности > 12 мес., способен приносить выгоды и контролируется организацией (навыки и деловые качества персонала НМА не являются).'
+      },
+
+      // Тема 9 (4 вопроса)
+      {
+        id: 'q9_1',
+        topic: 9,
+        question: 'Какое сальдо на конец отчетного периода может иметь счет 69 «Расчеты по социальному страхованию и обеспечению» в бухгалтерском балансе?',
+        options: [
+          'Только кредитовое (задолженность перед фондами)',
+          'Только дебетовое (переплата фондам)',
+          'Развернутое сальдо: одновременно дебетовое (в активе) и кредитовое (в пассиве) в разрезе видов расчетов',
+          'Счет 69 всегда закрывается в ноль на конец месяца'
+        ],
+        correct: 2,
+        explanation: 'Счет 69 является активно-пассивным и в бухгалтерском балансе отражается развернуто: переплата по одному виду страхования показывается в активе, а задолженность по другому — в пассиве (взаимозачет не допускается).'
+      },
+      {
+        id: 'q9_2',
+        topic: 9,
+        question: 'От какой величины рассчитывается предельный размер удержаний из заработной платы работника (20% по инициативе работодателя или 50% по исполнительным листам)?',
+        options: [
+          'От суммы начисленной заработной платы до удержания НДФЛ (брутто)',
+          'От суммы, оставшейся после удержания НДФЛ',
+          'Только от должностного оклада без учета премий и надбавок',
+          'От суммы страховых взносов работодателя'
+        ],
+        correct: 1,
+        explanation: 'Согласно ст. 138 ТК РФ размер удержаний исчисляется из суммы, оставшейся после удержания налогов (НДФЛ).'
+      },
+      {
+        id: 'q9_3',
+        topic: 9,
+        question: 'Какая бухгалтерская проводка оформляется при удержании НДФЛ из заработной платы сотрудников?',
+        options: [
+          'Дт 20 Кт 68',
+          'Дт 70 Кт 68',
+          'Дт 68 Кт 70',
+          'Дт 70 Кт 69'
+        ],
+        correct: 1,
+        explanation: 'НДФЛ удерживается из доходов работника (уменьшает задолженность перед работником по Дт 70) и формирует обязательство налогового агента перед бюджетом (Кт 68).'
+      },
+      {
+        id: 'q9_4',
+        topic: 9,
+        question: 'Какой документ является первичным основанием для начисления заработной платы при повременной оплате труда?',
+        options: [
+          'Наряд на сдельную работу',
+          'Табель учета рабочего времени (формы Т-12 или Т-13)',
+          'Приходный кассовый ордер (КО-1)',
+          'Авансовый отчет (АО-1)'
+        ],
+        correct: 1,
+        explanation: 'При повременной системе оплаты труда заработок зависит от фактически отработанного времени, которое фиксируется в Табеле учета рабочего времени.'
+      },
+
+      // Тема 10 (5 вопросов)
+      {
+        id: 'q10_1',
+        topic: 10,
+        question: 'Какие из перечисленных затрат НЕ включаются в фактическую себестоимость приобретаемых запасов по ФСБУ 5/2019?',
+        options: [
+          'Суммы, уплачиваемые поставщику по договору (без возмещаемого НДС)',
+          'Затраты на доставку материалов до склада организации',
+          'Управленческие расходы (кроме случаев, когда они непосредственно связаны с приобретением запасов) и расходы на хранение',
+          'Невозмещаемые таможенные пошлины при импорте сырья'
+        ],
+        correct: 2,
+        explanation: 'По ФСБУ 5/2019 в себестоимость запасов НЕ включаются управленческие расходы, расходы на хранение (если оно не является частью технологии производства) и затраты, возникшие в связи со стихийными бедствиями/ЧС.'
+      },
+      {
+        id: 'q10_2',
+        topic: 10,
+        question: 'По какой стоимости запасы оцениваются на отчетную дату в бухгалтерском балансе согласно ФСБУ 5/2019?',
+        options: [
+          'Всегда по первоначальной фактической себестоимости без корректировок',
+          'По наименьшей из двух величин: фактической себестоимости и чистой стоимости продажи (ЧСП)',
+          'Всегда по максимальной рыночной цене продажи',
+          'По восстановительной стоимости с переоценкой на счет 83'
+        ],
+        correct: 1,
+        explanation: 'Принцип осмотрительности (консерватизма): на отчетную дату запасы оцениваются по наименьшей из фактической себестоимости и чистой стоимости продажи (ЧСП = предполагаемая цена продажи минус затраты на завершение и продажу).'
+      },
+      {
+        id: 'q10_3',
+        topic: 10,
+        question: 'Какие три метода оценки запасов при их выбытии разрешены в бухгалтерском учете РФ (ФСБУ 5/2019) и МСФО?',
+        options: [
+          'ФИФО, ЛИФО и НИФО',
+          'Себестоимость каждой единицы (сплошная идентификация), средняя себестоимость и ФИФО (метод ЛИФО отменен с 2015 г.)',
+          'Только метод средней себестоимости',
+          'Только метод рыночных цен'
+        ],
+        correct: 1,
+        explanation: 'Метод ЛИФО исключен из МСФО, ФСБУ 5/2019 и Налогового кодекса РФ (с 01.01.2015). Разрешены: 1) себестоимость каждой единицы, 2) средняя себестоимость, 3) ФИФО.'
+      },
+      {
+        id: 'q10_4',
+        topic: 10,
+        question: 'Если на следующую отчетную дату чистая стоимость продажи ранее уцененных запасов выросла, что происходит с резервом под обесценение (счет 14)?',
+        options: [
+          'Резерв не меняется до момента списания запасов',
+          'Резерв восстанавливается (уменьшается) в пределах ранее созданной суммы с отнесением на уменьшение расходов (Дт 14 Кт 90.02)',
+          'Превышение относится на добавочный капитал',
+          'Создается дополнительный резерв'
+        ],
+        correct: 1,
+        explanation: 'При повышении чистой стоимости продажи запасов величина резерва под обесценение уменьшается (восстанавливается), но не выше первоначальной фактической себестоимости запасов.'
+      },
+      {
+        id: 'q10_5',
+        topic: 10,
+        question: 'Почему запасы в экономической теории учета относятся к «неистекшим затратам» (unexpired costs), а не к финансовым активам?',
+        options: [
+          'Потому что они не имеют срока годности',
+          'Потому что они представляют собой капитализированные затраты, которые принесут экономические выгоды в будущем и превратятся в расход в момент продажи/потребления',
+          'Потому что их нельзя продать за денежные средства',
+          'Потому что они не отражаются в активе баланса'
+        ],
+        correct: 1,
+        explanation: 'Финансовые активы (деньги, дебиторская задолженность, ЦБ) дают право на получение денег, а запасы и ОС — это неистекшие затраты (ресурсы, которые станут расходами по мере использования или реализации).'
+      },
+
+      // Тема 11 (4 вопроса)
+      {
+        id: 'q11_1',
+        topic: 11,
+        question: 'Какие события определяют границы (начало и окончание) производственного цикла промышленного предприятия?',
+        options: [
+          'Начало — оплата счета поставщику; окончание — поступление выручки на расчетный счет',
+          'Начало — поступление сырья и материалов на склад предприятия; окончание — отгрузка готовой продукции покупателю',
+          'Начало — запуск станка в цехе; окончание — упаковка изделия',
+          'Начало — заключение договора с покупателем; окончание — подписание акта сверки'
+        ],
+        correct: 1,
+        explanation: 'Производственный цикл начинается с момента поступления сырья/материалов на склад предприятия и заканчивается моментом отгрузки готовой продукции покупателю (включая складское хранение).'
+      },
+      {
+        id: 'q11_2',
+        topic: 11,
+        question: 'Что входит в состав технологического цикла как части производственного цикла?',
+        options: [
+          'Только базовые технологические операции и естественные процессы (сушка, охлаждение, брожение)',
+          'Все перерывы, включая выходные дни',
+          'Только транспортировка готовой продукции покупателю',
+          'Хранение сырья на складе до запуска в цех'
+        ],
+        correct: 0,
+        explanation: 'Технологический цикл объединяет время непосредственного изменения предмета труда: базовые технологические операции плюс естественные процессы.'
+      },
+      {
+        id: 'q11_3',
+        topic: 11,
+        question: 'Как сокращение длительности производственного цикла влияет на показатели деятельности предприятия?',
+        options: [
+          'Увеличивает объем незавершенного производства (НЗП) и замедляет оборачиваемость',
+          'Ускоряет оборачиваемость оборотных средств, снижает объем НЗП, увеличивает производственную мощность и снижает себестоимость за счет доли постоянных расходов',
+          'Не влияет на себестоимость и потребность в оборотном капитале',
+          'Приводит к росту условно-постоянных затрат на единицу продукции'
+        ],
+        correct: 1,
+        explanation: 'Сокращение ПЦ высвобождает оборотный капитал из НЗП, ускоряет оборачиваемость, позволяет выпустить больше продукции на тех же мощностях и снижает долю постоянных затрат в себестоимости единицы.'
+      },
+      {
+        id: 'q11_4',
+        topic: 11,
+        question: 'К какому элементу структуры производственного цикла относится ожидание освобождения станка или комплектования партии деталей?',
+        options: [
+          'Базовые технологические операции',
+          'Естественные процессы',
+          'Перерывы по техническим и организационным условиям',
+          'Режимные перерывы'
+        ],
+        correct: 2,
+        explanation: 'Перерывы делятся на режимные (обусловленные графиком сменности и выходными) и перерывы по техническим/организационным условиям (ожидание оборудования, межоперационное пролеживание).'
+      },
+
+      // Тема 12 (4 вопроса)
+      {
+        id: 'q12_1',
+        topic: 12,
+        question: 'В чем принципиальное отличие понятий «затраты» и «расходы» в финансовом учете?',
+        options: [
+          'Это полные синонимы',
+          'Затраты — стоимостная оценка потребленных ресурсов (могут капитализироваться в активах: НЗП, ГП, ОС), а расходы — часть затрат, которая уменьшает экономические выгоды отчетного периода в Отчете о финансовых результатах (при продаже)',
+          'Затраты всегда больше расходов на сумму НДС',
+          'Расходы отражаются в активе баланса, а затраты — в пассиве'
+        ],
+        correct: 1,
+        explanation: 'Затраты, понесенные на выпуск продукции, сначала накапливаются в активах (счета 20, 43) и становятся расходами (Дт 90.02) только в момент признания выручки от продажи этой продукции.'
+      },
+      {
+        id: 'q12_2',
+        topic: 12,
+        question: 'Чем счет 20 «Основное производство» отличается от счетов 25 «ОПР» и 26 «ОХР» по состоянию на конец месяца?',
+        options: [
+          'Счет 20 всегда закрывается в ноль, а счета 25 и 26 имеют остаток',
+          'Счет 20 — балансовый (калькуляционный) и может иметь дебетовое сальдо (НЗП), а счета 25 и 26 — собирательно-распределительные и закрываются ежемесячно без остатка',
+          'Все три счета имеют кредитовое сальдо на конец месяца',
+          'Счет 26 переходит в баланс в составе готовой продукции'
+        ],
+        correct: 1,
+        explanation: 'Счета 25 и 26 являются собирательно-распределительными: по окончании месяца они полностью распределяются и закрываются (сальдо = 0). Счет 20 имеет дебетовое сальдо в размере остатка незавершенного производства (НЗП).'
+      },
+      {
+        id: 'q12_3',
+        topic: 12,
+        question: 'Какие два варианта списания общехозяйственных расходов (счет 26) предусмотрены в российском бухгалтерском учете?',
+        options: [
+          'В Дт 20 (включение в полную производственную себестоимость) ИЛИ напрямую в Дт 90.02 (как расходы периода / директ-костинг)',
+          'В Дт 01 или Дт 04',
+          'В Дт 10 или Дт 41',
+          'Только в Дт 99 «Прибыли и убытки»'
+        ],
+        correct: 0,
+        explanation: 'Согласно ФСБУ 5/2019 управленческие расходы (счет 26) по общему правилу списываются напрямую в расходы периода (Дт 90.02), а в Дт 20 включаются только если они непосредственно связаны с производством продукции.'
+      },
+      {
+        id: 'q12_4',
+        topic: 12,
+        question: 'Какова правильная последовательность трех этапов учета затрат на производство?',
+        options: [
+          '1) Калькулирование себестоимости выпуска → 2) Закрытие счетов 25 и 26 → 3) Сбор первичных затрат',
+          '1) Сбор первичных затрат по элементам и статьям → 2) Закрытие и распределение косвенных счетов (23, 25, 26) → 3) Оценка НЗП и калькулирование себестоимости выпущенной продукции (Дт 43 Кт 20)',
+          '1) Продажа продукции → 2) Начисление амортизации → 3) Списание материалов',
+          '1) Инвентаризация склада → 2) Выплата зарплаты → 3) Распределение ОПР'
+        ],
+        correct: 1,
+        explanation: 'Учет затрат строится в 3 этапа: сначала группировка прямых и косвенных затрат, затем распределение вспомогательных и косвенных счетов (23, 25, 26), и в финале — оценка НЗП и определение себестоимости выпуска.'
+      },
+
+      // Тема 6 (2 вопроса по НДС)
+      {
+        id: 'q6_1',
+        topic: 6,
+        question: 'Какие условия должны одновременно выполняться для принятия входного НДС (счет 19) к налоговому вычету (Дт 68 Кт 19)?',
+        options: [
+          'Только факт перечисления предоплаты поставщику',
+          'Принятие товаров/работ/услуг к учету, использование их в облагаемых НДС операциях и наличие правильно оформленного счета-фактуры от поставщика',
+          'Полная продажа приобретенных товаров конечным покупателям',
+          'Согласие налоговой инспекции в письменной форме до конца месяца'
+        ],
+        correct: 1,
+        explanation: 'Согласно ст. 171 и 172 НК РФ для вычета входного НДС необходимы: оприходование ценностей на учет, их назначение для облагаемых НДС операций и наличие корректного счета-фактуры (или УПД).'
+      },
+      {
+        id: 'q6_2',
+        topic: 6,
+        question: 'Как рассчитывается НДС, если в договоре указана цена 240 000 руб. «в том числе НДС 20%»?',
+        options: [
+          '240 000 × 20% = 48 000 руб.',
+          '240 000 × 20 / 120 = 40 000 руб.',
+          '240 000 × 18 / 118 = 36 610,17 руб.',
+          '240 000 / 12 = 20 000 руб.'
+        ],
+        correct: 1,
+        explanation: 'Когда налог уже включен в цену (100% + 20% = 120%), применяется расчетная ставка 20/120: 240 000 × 20 / 120 = 40 000 руб.'
+      }
+    ];
+
+    // =========================================================================
+    // 4. БАЗА ИНТЕРАКТИВНЫХ ПРОВОДОК (18 ОПЕРАЦИЙ ПО ТЕМАМ 7–12 И НДС)
+    // =========================================================================
+    const ACCOUNT_OPTIONS = [
+      '01 «Основные средства»',
+      '02 «Амортизация ОС»',
+      '04 «Нематериальные активы»',
+      '05 «Амортизация НМА»',
+      '08 «Вложения во внеоборотные активы»',
+      '10 «Материалы»',
+      '14 «Резервы под снижение стоимости МЦ»',
+      '19 «НДС по приобретенным ценностям»',
+      '20 «Основное производство»',
+      '25 «Общепроизводственные расходы»',
+      '26 «Общехозяйственные расходы»',
+      '43 «Готовая продукция»',
+      '51 «Расчетные счета»',
+      '60 «Расчеты с поставщиками и подрядчиками»',
+      '62 «Расчеты с покупателями и заказчиками»',
+      '68 «Расчеты по налогам и сборам»',
+      '69 «Расчеты по соц. страхованию и обеспечению»',
+      '70 «Расчеты с персоналом по оплате труда»',
+      '90 «Продажи»',
+      '91 «Прочие доходы и расходы»',
+      '96 «Оценочные обязательства»'
+    ];
+
+    const JOURNAL_ENTRIES = [
+      { id: 'e7_1', topic: 7, desc: 'Отражена договорная стоимость приобретенного оборудования (без НДС), требующего монтажа', dt: '08 «Вложения во внеоборотные активы»', kt: '60 «Расчеты с поставщиками и подрядчиками»', explain: 'Капитальные вложения до ввода объекта в эксплуатацию аккумулируются по дебету счета 08.' },
+      { id: 'e7_2', topic: 7, desc: 'Принят к учету объект основных средств после завершения монтажа и ввода в эксплуатацию', dt: '01 «Основные средства»', kt: '08 «Вложения во внеоборотные активы»', explain: 'Сформированная первоначальная стоимость списывается со счета 08 в дебет счета 01.' },
+      { id: 'e7_3', topic: 7, desc: 'Включено в капитальные вложения оценочное обязательство по будущему демонтажу станка', dt: '08 «Вложения во внеоборотные активы»', kt: '96 «Оценочные обязательства»', explain: 'По ФСБУ 26/2020 дисконтированное обязательство по демонтажу увеличивает капвложения (Дт 08 Кт 96).' },
+      { id: 'e7_4', topic: 7, desc: 'Списана накопленная амортизация при продаже объекта основных средств', dt: '02 «Амортизация ОС»', kt: '01 «Основные средства»', explain: 'При выбытии ОС сначала списывается сумма накопленной амортизации (Дт 02 Кт 01), чтобы сформировать на счете 01 остаточную стоимость.' },
+      { id: 'e8_1', topic: 8, desc: 'Оплачены с расчетного счета государственная пошлина и услуги по регистрации исключительного права на НМА', dt: '08 «Вложения во внеоборотные активы»', kt: '51 «Расчетные счета»', explain: 'Расходы на регистрацию права включаются в капитальные вложения (Дт 08 Кт 51).' },
+      { id: 'e8_2', topic: 8, desc: 'Принят к бухгалтерскому учету объект нематериальных активов по первоначальной стоимости', dt: '04 «Нематериальные активы»', kt: '08 «Вложения во внеоборотные активы»', explain: 'После завершения всех вложений НМА принимается на счет 04 (Дт 04 Кт 08).' },
+      { id: 'e8_3', topic: 8, desc: 'Начислена амортизация по исключительным правам, используемым в основном производстве', dt: '20 «Основное производство»', kt: '05 «Амортизация НМА»', explain: 'Амортизация НМА накапливается по кредиту счета 05 в корреспонденции со счетами затрат (20, 26, 44).' },
+      { id: 'e9_1', topic: 9, desc: 'Начислена заработная плата рабочим основного производства', dt: '20 «Основное производство»', kt: '70 «Расчеты с персоналом по оплате труда»', explain: 'Прямая зарплата производственных рабочих относится непосредственно на счет 20.' },
+      { id: 'e9_2', topic: 9, desc: 'Удержан НДФЛ из начисленной заработной платы сотрудников', dt: '70 «Расчеты с персоналом по оплате труда»', kt: '68 «Расчеты по налогам и сборам»', explain: 'Удержание налога уменьшает долг перед сотрудниками (Дт 70) и увеличивает обязательство перед бюджетом (Кт 68).' },
+      { id: 'e9_3', topic: 9, desc: 'Начислены страховые взносы на оплату труда административно-управленческого персонала', dt: '26 «Общехозяйственные расходы»', kt: '69 «Расчеты по соц. страхованию и обеспечению»', explain: 'Страховые взносы начисляются по кредиту счета 69 на те же счета затрат, что и зарплата (для АУП — счет 26).' },
+      { id: 'e10_1', topic: 10, desc: 'Оприходованы на склад материалы, поступившие от поставщика (по стоимости без НДС)', dt: '10 «Материалы»', kt: '60 «Расчеты с поставщиками и подрядчиками»', explain: 'Фактическая себестоимость материалов без возмещаемого НДС отражается проводкой Дт 10 Кт 60.' },
+      { id: 'e10_2', topic: 10, desc: 'Создан резерв под обесценение запасов на отчетную дату (ФСБУ 5/2019)', dt: '90 «Продажи»', kt: '14 «Резервы под снижение стоимости МЦ»', explain: 'По ФСБУ 5/2019 создание резерва под обесценение запасов признается расходом по обычным видам деятельности (Дт 90.02 Кт 14).' },
+      { id: 'e11_1', topic: 11, desc: 'Отпущены со склада сырье и материалы в цех основного производства (начало производственного цикла)', dt: '20 «Основное производство»', kt: '10 «Материалы»', explain: 'Передача сырья со склада в переработку отражается проводкой Дт 20 Кт 10.' },
+      { id: 'e12_1', topic: 12, desc: 'Распределены и списаны общепроизводственные расходы цеха по окончании месяца', dt: '20 «Основное производство»', kt: '25 «Общепроизводственные расходы»', explain: 'Счет 25 закрывается ежемесячно с распределением на объекты калькулирования на счете 20.' },
+      { id: 'e12_2', topic: 12, desc: 'Списаны общехозяйственные расходы в качестве расходов периода (сокращенная себестоимость)', dt: '90 «Продажи»', kt: '26 «Общехозяйственные расходы»', explain: 'При формировании сокращенной себестоимости счет 26 закрывается напрямую в дебет счета 90.02.' },
+      { id: 'e12_3', topic: 12, desc: 'Оприходована на склад из производства готовая продукция по фактической производственной себестоимости', dt: '43 «Готовая продукция»', kt: '20 «Основное производство»', explain: 'Выпуск готовой продукции отражается по дебету счета 43 и кредиту счета 20.' },
+      { id: 'e6_1', topic: 6, desc: 'Отражен входной НДС, предъявленный поставщиком по приобретенным материалам', dt: '19 «НДС по приобретенным ценностям»', kt: '60 «Расчеты с поставщиками и подрядчиками»', explain: 'Входной НДС учитывается отдельно на счете 19 и не включается в себестоимость МПЗ.' },
+      { id: 'e6_2', topic: 6, desc: 'Принят к налоговому вычету входной НДС после оприходования ценностей и получения счета-фактуры', dt: '68 «Расчеты по налогам и сборам»', kt: '19 «НДС по приобретенным ценностям»', explain: 'Налоговый вычет уменьшает задолженность перед бюджетом по Дт 68.НДС и закрывает счет 19.' }
+    ];
+
+    // =========================================================================
+    // 5. КОНСПЕКТ И ШПАРГАЛКИ (ТЕМЫ 7–12 + Т-СЧЕТА + НДС)
+    // =========================================================================
+    function renderNotes() {
+      const container = document.getElementById('notes-content');
+      container.innerHTML = `
+        <!-- ТЕМА 7 -->
+        <article id="note-t7" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-3">
+            <span class="px-2.5 py-1 rounded-lg bg-brand-100 text-brand-800 text-xs font-bold">Тема 7</span>
+            <h3 class="text-lg font-bold text-slate-900">Учет капитальных вложений и основных средств (ФСБУ 26/2020 и ФСБУ 6/2020)</h3>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-700">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-slate-900 mb-2">1. Признаки ОС и капитальные вложения (счет 08)</h4>
+              <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                <li><strong>4 признака ОС:</strong> материально-вещественная форма; использование в обычной деятельности (или аренде/управлении); срок &gt; 12 мес. (или обычного операционного цикла); способность приносить экономические выгоды.</li>
+                <li><strong>Счет 08:</strong> аккумулирует все затраты на приобретение, доставку, монтаж, пусконаладку + <strong>оценочное обязательство по демонтажу (Кт 96)</strong>.</li>
+                <li><strong>Почему аванс НЕ на счете 08:</strong> аванс (Дт 60.02 Кт 51) — это дебиторская задолженность; риски и контроль по активу еще не перешли к покупателю.</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-slate-900 mb-2">2. Последующая оценка, ЛС и амортизация</h4>
+              <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                <li><strong>Модели оценки:</strong> по первоначальной стоимости (минус амортизация и обесценение) ИЛИ по переоцененной стоимости (до справедливой стоимости по <strong>IFRS 13</strong>).</li>
+                <li><strong>Ликвидационная стоимость (ЛС):</strong> сумма от выбытия в конце СПИ за вычетом затрат на выбытие. Равна <strong>0</strong>, если поступлений не ожидается, они несущественны или не могут быть оценены. Амортизация останавливается <strong>только если ЛС ≥ балансовой стоимости</strong>.</li>
+                <li><strong>Не амортизируются:</strong> земля, объекты природопользования, музейные предметы, инвестиционная недвижимость по переоцененной стоимости, законсервированные мобилизационные объекты.</li>
+                <li><strong>3 метода амортизации:</strong> линейный, уменьшаемого остатка, пропорционально натуральному объему продукции (<strong>запрещено считать от выручки!</strong>).</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- ТЕМА 8 -->
+        <article id="note-t8" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-3">
+            <span class="px-2.5 py-1 rounded-lg bg-brand-100 text-brand-800 text-xs font-bold">Тема 8</span>
+            <h3 class="text-lg font-bold text-slate-900">Учет нематериальных активов (ФСБУ 14/2022) и деловой репутации</h3>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-700">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-slate-900 mb-2">Признаки и примеры НМА (счет 04)</h4>
+              <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                <li><strong>5 признаков НМА:</strong> отсутствие материально-вещественной формы; использование в деятельности; срок &gt; 12 мес.; способность приносить выгоды; <strong>идентифицируемость и контроль</strong> (ограничение доступа других лиц).</li>
+                <li><strong>Примеры НМА:</strong> программы для ЭВМ, базы данных, веб-сайты, произведения науки/искусства, секреты производства (ноу-хау), товарные знаки, патенты на изобретения, селекционные достижения.</li>
+                <li><strong>Не являются НМА:</strong> интеллектуальные и деловые качества персонала, расходы на создание бренда/деловой репутации своими силами.</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-slate-900 mb-2">Деловая репутация (Гудвил)</h4>
+              <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                <li><strong>Созданный своими силами гудвил:</strong> в бухгалтерском учете <strong>не признается</strong>.</li>
+                <li><strong>Положительный гудвил</strong> (цена покупки бизнеса &gt; справедливой стоимости чистых активов): признается отдельным активом, <strong>не амортизируется</strong>, но ежегодно тестируется на обесценение.</li>
+                <li><strong>Отрицательный гудвил</strong> (выгодная покупка дешевле чистых активов): единовременно относится на <strong>прочие доходы (Кт 91.01)</strong>.</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- ТЕМА 9 -->
+        <article id="note-t9" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-3">
+            <span class="px-2.5 py-1 rounded-lg bg-brand-100 text-brand-800 text-xs font-bold">Тема 9</span>
+            <h3 class="text-lg font-bold text-slate-900">Учет труда и его оплаты (Счета 70, 68, 69)</h3>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-700">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-slate-900 mb-2">Формы оплаты и виды удержаний</h4>
+              <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                <li><strong>Формы:</strong> повременная (по табелю Т-12/Т-13) и сдельная (по нарядам).</li>
+                <li><strong>Обязательные удержания:</strong> НДФЛ (Дт 70 Кт 68) и удержания по исполнительным листам (алименты и др. — Дт 70 Кт 76).</li>
+                <li><strong>По инициативе работодателя:</strong> возврат неотработанного аванса, неизрасходованных подотчетных сумм, возмещение материального ущерба.</li>
+                <li><strong>Лимит удержаний (ст. 138 ТК РФ):</strong> <strong>20%</strong> (общий лимит) или <strong>50%</strong> (по нескольким исполнительным листам) — <strong>считается от суммы ПОСЛЕ вычета НДФЛ!</strong></li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-slate-900 mb-2">Страховые взносы и особенности счета 69</h4>
+              <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                <li><strong>Начисление взносов:</strong> сверх зарплаты за счет работодателя (Дт 20/25/26/44 Кт 69). Увеличивают себестоимость!</li>
+                <li><strong>Развернутое сальдо счета 69:</strong> счет 69 активно-пассивный. В балансе дебетовое сальдо (переплата фондам) и кредитовое сальдо (долг перед фондами) показываются <strong>развернуто</strong>.</li>
+                <li><strong>Резерв на оплату отпусков:</strong> формируется ежемесячно в оценочных обязательствах (Дт 20/26 Кт 96).</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- ТЕМА 10 -->
+        <article id="note-t10" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-3">
+            <span class="px-2.5 py-1 rounded-lg bg-brand-100 text-brand-800 text-xs font-bold">Тема 10</span>
+            <h3 class="text-lg font-bold text-slate-900">Учет материально-производственных запасов (ФСБУ 5/2019)</h3>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-700">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-slate-900 mb-2">Оценка при поступлении и на отчетную дату</h4>
+              <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                <li><strong>Неистекшие затраты:</strong> запасы капитализируются в активе и становятся расходом (Дт 90.02) при продаже.</li>
+                <li><strong>Не включаются в себестоимость:</strong> возмещаемый НДС, управленческие расходы, расходы на хранение, потери от ЧС/стихийных бедствий.</li>
+                <li><strong>Оценка на отчетную дату:</strong> <code>min(Факт. себестоимость; ЧСП)</code>, где <code>ЧСП = Предполагаемая цена продажи − Затраты на доработку и продажу</code>.</li>
+                <li><strong>Резерв под обесценение:</strong> Дт 90.02 Кт 14 (при росте ЧСП резерв восстанавливается Дт 14 Кт 90.02).</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-slate-900 mb-2">Методы оценки при выбытии</h4>
+              <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                <li><strong>1. Себестоимость каждой единицы</strong> (сплошная идентификация — для уникальных/дорогих товаров).</li>
+                <li><strong>2. Средняя себестоимость:</strong> <code>Общая сумма / Общее кол-во</code>.</li>
+                <li><strong>3. ФИФО («начинаем сверху»):</strong> первыми списываются ранние партии; остаток на складе оценивается по ценам <strong>последних закупок</strong>.</li>
+                <li><strong>4. ЛИФО («начинаем снизу»):</strong> <strong>запрещен</strong> в МСФО, ФСБУ 5/2019 и с 01.01.2015 отменен в налоговом учете РФ.</li>
+                <li><strong>Формула:</strong> <code>Валовая прибыль = Выручка − Себестоимость продаж</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- ТЕМА 11 -->
+        <article id="note-t11" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-3">
+            <span class="px-2.5 py-1 rounded-lg bg-brand-100 text-brand-800 text-xs font-bold">Тема 11</span>
+            <h3 class="text-lg font-bold text-slate-900">Общая схема учетного цикла промышленного предприятия</h3>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-700">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-slate-900 mb-2">Границы и структура производственного цикла (ПЦ)</h4>
+              <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                <li><strong>Начало ПЦ:</strong> поступление сырья и материалов на склад предприятия.</li>
+                <li><strong>Конец ПЦ:</strong> отгрузка готовой продукции покупателю.</li>
+                <li><strong>Структура ПЦ:</strong>
+                  <br>1) <em>Период исполнения:</em> базовые операции + вспомогательные (контроль, транспорт);
+                  <br>2) <em>Естественные процессы</em> (сушка, остывание);
+                  <br>3) <em>Перерывы:</em> по техническим условиям (ожидание, комплектация) и режимные (выходные, смены).
+                </li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-slate-900 mb-2">Факторы и эффект сокращения ПЦ</h4>
+              <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                <li><strong>Факторы:</strong> автоматизация, параллельное выполнение операций, сокращение транспортных и межоперационных перерывов, оптимизация логистики.</li>
+                <li><strong>Эффект:</strong> ускоряется оборачиваемость (<code>360 / Длительность ПЦ</code>), уменьшается потребность в оборотном капитале и объем НЗП, растет производственная мощность и снижается доля постоянных затрат в себестоимости.</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- ТЕМА 12 -->
+        <article id="note-t12" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-3">
+            <span class="px-2.5 py-1 rounded-lg bg-brand-100 text-brand-800 text-xs font-bold">Тема 12</span>
+            <h3 class="text-lg font-bold text-slate-900">Общая схема учета затрат на производство (Счета 20, 25, 26)</h3>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-700">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-slate-900 mb-2">Издержки, затраты и расходы. Счета 20, 25, 26</h4>
+              <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                <li><strong>Затраты vs Расходы:</strong> затраты формируют стоимость активов (НЗП, ГП), а расходами становятся при продаже продукции (Дт 90.02).</li>
+                <li><strong>Счет 20 «Основное производство»:</strong> балансовый, дебетовое сальдо на конец месяца = <strong>Незавершенное производство (НЗП)</strong>.</li>
+                <li><strong>Счета 25 (ОПР) и 26 (ОХР):</strong> собирательно-распределительные, <strong>сальдо на конец месяца всегда = 0</strong>.</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-slate-900 mb-2">Два варианта закрытия счета 26 и 3 этапа учета</h4>
+              <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                <li><strong>Вариант 1 (Полная себестоимость):</strong> Дт 20 Кт 26 — управленческие расходы распределяются между видами продукции (если непосредственно связаны с производством).</li>
+                <li><strong>Вариант 2 (Сокращенная / Директ-костинг):</strong> Дт 90.02 Кт 26 — списываются сразу на расходы периода (основной способ по ФСБУ 5/2019).</li>
+                <li><strong>Формула выпуска ГП:</strong> <code>Себестоимость ГП = НЗП_нач + Прямые + ОПР − НЗП_кон</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- СХЕМЫ Т-СЧЕТОВ -->
+        <article id="note-taccounts" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <h3 class="text-lg font-bold text-slate-900 mb-1">Схемы ключевых Т-счетов (01, 02, 04, 08, 10, 19, 20, 25, 26, 68, 69, 70)</h3>
+          <p class="text-xs text-slate-500 mb-4">Наглядные обороты, характер счета (активный / пассивный / активно-пассивный) и типовые корреспонденции.</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${[
+              { code: '08 «Капвложения» (А)', dt: 'Кт 60 — покупка ОС/НМА<br>Кт 70/69 — монтаж хозспособом<br>Кт 96 — рез. на демонтаж', kt: 'Дт 01 — ввод ОС в эксплуатацию<br>Дт 04 — принятие НМА к учету' },
+              { code: '01 «Основные средства» (А)', dt: 'С_нач: Первоначальная ст-ть<br>Кт 08 — поступление ОС<br>Кт 83 — дооценка ОС', kt: 'Дт 02 — списание аморт. при выбытии<br>Дт 91.02 — списание остаточной ст-ти' },
+              { code: '02 «Амортизация ОС» (П)', dt: 'Кт 01 — списание накопл. аморт. при продаже/ликвидации ОС', kt: 'С_нач: Накопл. амортизация<br>Дт 20/25/26/44 — ежемесячное начисление' },
+              { code: '04 «НМА» (А)', dt: 'С_нач: Первоначальная ст-ть<br>Кт 08 — принятие НМА (право + регистрация)', kt: 'Дт 05 — списание аморт. при выбытии<br>Дт 91.02 — остаточная ст-ть при выбытии' },
+              { code: '10 «Материалы» (А)', dt: 'С_нач: Остаток сырья<br>Кт 60 — поступление (без НДС)<br>Кт 71 — через подотчетника', kt: 'Дт 20 — в основное пр-во<br>Дт 25/26 — на нужды цеха/офиса<br>Дт 91.02 — продажа на сторону' },
+              { code: '19 «Входной НДС» (А)', dt: 'Кт 60 — НДС предъявленный поставщиками ОС, НМА, МПЗ, услуг', kt: 'Дт 68 — принятие НДС к вычету (после оприходования и сч.-фактуры)' },
+              { code: '20 «Основное пр-во» (А)', dt: 'С_нач: НЗП на начало<br>Кт 10, 70, 69, 02 — прямые<br>Кт 25 (и 26) — распределение', kt: 'Дт 43 — выпуск готовой продукции<br>С_кон: НЗП на конец месяца' },
+              { code: '25 «ОПР» и 26 «ОХР» (А, соб.-распр.)', dt: 'Кт 10, 70, 69, 02, 60 — сбор косвенных цеховых (25) и управленческих (26) затрат', kt: '25 → Дт 20 (всегда)<br>26 → Дт 90.02 или Дт 20<br><strong>С_кон всегда = 0!</strong>' },
+              { code: '70 «Оплата труда» (П)', dt: 'Кт 68 — удержан НДФЛ<br>Кт 76 — алименты/заявления<br>Кт 51/50 — выплата на руки', kt: 'С_нач: Задолженность работникам<br>Дт 20/25/26/44 — начислена ЗП<br>Дт 96 — за счет резерва отпусков' },
+              { code: '68 «Налоги и сборы» (А-П)', dt: 'Кт 19 — вычет входного НДС<br>Кт 51 — уплата налогов в бюджет', kt: 'Дт 70 — удержан НДФЛ<br>Дт 90.03 / 91.02 — начислен НДС с реализации' },
+              { code: '69 «Соц. страхование» (А-П)', dt: 'Кт 51 — перечисление взносов<br><em>(может иметь Дт сальдо — переплату)</em>', kt: 'Дт 20/25/26/44 — начислены страховые взносы работодателя<br><em>(сальдо развернутое!)</em>' },
+              { code: '14 «Резерв под обесц. МПЗ» (П, контр.)', dt: 'Кт 90.02 — восстановление резерва при росте ЧСП или списание при продаже', kt: 'Дт 90.02 — создание резерва (если Факт. ст-ть > ЧСП на отчетную дату)' }
+            ].map(acc => `
+              <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70">
+                <div class="text-center font-bold text-xs text-slate-900 pb-1.5">${acc.code}</div>
+                <div class="t-account grid grid-cols-2 text-[11px] leading-relaxed pt-1.5">
+                  <div class="t-account-divider pr-2">
+                    <div class="font-bold text-brand-700 mb-0.5">Дебет</div>
+                    <div class="text-slate-700">${acc.dt}</div>
+                  </div>
+                  <div class="pl-2">
+                    <div class="font-bold text-emerald-700 mb-0.5">Кредит</div>
+                    <div class="text-slate-700">${acc.kt}</div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </article>
+
+        <!-- ДОПОЛНИТЕЛЬНО: НДС -->
+        <article id="note-vat" class="bg-amber-50/70 rounded-2xl border border-amber-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-2">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-200 text-amber-900 text-xs font-bold">Дополнительно • Тема 6</span>
+            <h3 class="text-lg font-bold text-amber-950">Шпаргалка по учету НДС (Счета 19 и 68.НДС)</h3>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm text-amber-950">
+            <div class="bg-white/80 rounded-xl p-3.5 border border-amber-200">
+              <div class="font-bold mb-1">1. Выделение НДС «в том числе»</div>
+              <p>Если цена указана <strong>«в т.ч. НДС 20%»</strong> (например, 120 000 руб.):</p>
+              <p class="font-mono text-xs bg-amber-100/70 p-1.5 rounded mt-1">НДС = Цена × 20 / 120 = 20 000<br>Цена без НДС = Цена / 1,2 = 100 000</p>
+            </div>
+            <div class="bg-white/80 rounded-xl p-3.5 border border-amber-200">
+              <div class="font-bold mb-1">2. Влияние на стоимость активов</div>
+              <p><strong>Возмещаемый НДС</strong> (Дт 19 Кт 60 → Дт 68 Кт 19) <strong>НЕ включается</strong> в первоначальную стоимость ОС (счет 08/01), НМА (счет 08/04) и МПЗ (счет 10).</p>
+            </div>
+            <div class="bg-white/80 rounded-xl p-3.5 border border-amber-200">
+              <div class="font-bold mb-1">3. НДС к уплате в бюджет</div>
+              <p><code>НДС к уплате = Исходящий НДС − Входящий НДС к вычету</code> (вычет возможен только при оприходовании ценностей и наличии счета-фактуры).</p>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    // =========================================================================
+    // 6. РЕНДЕР И ЛОГИКА РАЗДЕЛА 1: РАСЧЕТНЫЕ ЗАДАЧИ
+    // =========================================================================
+    let activeTaskTopic = 'all';
+
+    function renderTopicFilters(containerId, activeVal, onSelectFnName) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = TOPICS.map(t => {
+        const isActive = String(t.id) === String(activeVal);
+        return `
+          <button onclick="${onSelectFnName}('${t.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition border ${
+            isActive
+              ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+          }">
+            ${t.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setTaskTopicFilter(topicId) {
+      activeTaskTopic = topicId === 'all' ? 'all' : Number(topicId);
+      renderTasks();
+    }
+
+    function renderTasks() {
+      renderTopicFilters('tasks-topic-filters', activeTaskTopic, 'setTaskTopicFilter');
+      const filtered = activeTaskTopic === 'all'
+        ? TASK_TEMPLATES
+        : TASK_TEMPLATES.filter(t => t.topic === activeTaskTopic);
+
+      document.getElementById('tasks-count-badge').textContent = `Задач: ${filtered.length}`;
+      const container = document.getElementById('tasks-container');
+
+      container.innerHTML = filtered.map(tpl => {
+        const inst = currentTaskInstances[tpl.id];
+        const isSolved = progressState.solvedIds.includes(tpl.id);
+        const topicObj = TOPICS.find(x => x.id === tpl.topic);
+
+        return `
+          <div id="card-${tpl.id}" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm transition">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-bold border border-brand-100">
+                  ${topicObj ? topicObj.short : 'Тема ' + tpl.topic}
+                </span>
+                <h3 class="text-base sm:text-lg font-bold text-slate-900">${tpl.title}</h3>
+              </div>
+              <div class="flex items-center gap-2">
+                ${isSolved ? '<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">✓ Решено</span>' : ''}
+                <button onclick="regenerateTask('${tpl.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 text-xs font-semibold transition flex items-center gap-1.5" title="Сгенерировать новые числовые условия">
+                  <span>🔄</span> Новые числа
+                </button>
+              </div>
+            </div>
+
+            <div class="text-sm sm:text-base text-slate-700 leading-relaxed mb-4">
+              ${inst.text}
+            </div>
+
+            <!-- Поле ввода ответа и кнопки действий -->
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="relative flex-1 max-w-xs">
+                <input
+                  id="input-${tpl.id}"
+                  type="text"
+                  inputmode="decimal"
+                  placeholder="Введите число (${tpl.unit})..."
+                  onkeydown="if(event.key==='Enter'){ checkTaskAnswer('${tpl.id}'); }"
+                  class="input-neutral w-full rounded-xl px-4 py-2.5 text-base font-mono font-semibold"
+                />
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="checkTaskAnswer('${tpl.id}')" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-xs transition">
+                  Проверить
+                </button>
+                <button onclick="toggleTaskSolution('${tpl.id}')" id="sol-btn-${tpl.id}" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-sm transition">
+                  Показать пошаговое решение
+                </button>
+              </div>
+            </div>
+
+            <!-- Статус проверки -->
+            <div id="status-${tpl.id}" class="mt-3 hidden text-sm font-semibold rounded-xl px-4 py-2.5"></div>
+
+            <!-- Пошаговое решение -->
+            <div id="solution-${tpl.id}" class="mt-4 hidden p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800">
+              ${inst.solution}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function checkTaskAnswer(taskId) {
+      const tpl = TASK_TEMPLATES.find(t => t.id === taskId);
+      const inst = currentTaskInstances[taskId];
+      const inputEl = document.getElementById(`input-${taskId}`);
+      const statusEl = document.getElementById(`status-${taskId}`);
+
+      const userVal = parseUserNumber(inputEl.value);
+      inputEl.classList.remove('input-neutral', 'input-correct', 'input-wrong');
+      statusEl.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200');
+
+      if (isNaN(userVal)) {
+        inputEl.classList.add('input-wrong');
+        statusEl.classList.add('bg-rose-50', 'text-rose-800', 'border', 'border-rose-200');
+        statusEl.innerHTML = '⚠️ Пожалуйста, введите корректное число (например: <code>18.53</code> или <code>18,53</code>).';
+        return;
+      }
+
+      const correct = isNumericMatch(userVal, inst.answer, 0.05);
+      recordAttempt(taskId, correct);
+
+      if (correct) {
+        inputEl.classList.add('input-correct');
+        statusEl.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200');
+        statusEl.innerHTML = `✅ <strong>Верно!</strong> Точный ответ: <strong>${fmtNum(inst.answer)} ${tpl.unit}</strong>.`;
+      } else {
+        inputEl.classList.add('input-wrong');
+        statusEl.classList.add('bg-rose-50', 'text-rose-800', 'border', 'border-rose-200');
+        statusEl.innerHTML = `❌ <strong>Неверно, попробуйте еще раз.</strong> Подсказка: ${inst.hint}`;
+      }
+    }
+
+    function toggleTaskSolution(taskId) {
+      const solEl = document.getElementById(`solution-${taskId}`);
+      const btnEl = document.getElementById(`sol-btn-${taskId}`);
+      const isHidden = solEl.classList.contains('hidden');
+      if (isHidden) {
+        solEl.classList.remove('hidden');
+        btnEl.textContent = 'Скрыть решение';
+      } else {
+        solEl.classList.add('hidden');
+        btnEl.textContent = 'Показать пошаговое решение';
+      }
+    }
+
+    function regenerateTask(taskId) {
+      const tpl = TASK_TEMPLATES.find(t => t.id === taskId);
+      currentTaskInstances[taskId] = tpl.generate(false);
+      renderTasks();
+      const inputEl = document.getElementById(`input-${taskId}`);
+      if (inputEl) inputEl.focus();
+    }
+
+    // =========================================================================
+    // 7. РЕНДЕР И ЛОГИКА РАЗДЕЛА 2: ТЕОРЕТИЧЕСКИЕ ВОПРОСЫ
+    // =========================================================================
+    let activeTheoryTopic = 'all';
+    let theoryUserAnswers = {};
+    let theoryOrder = [...THEORY_QUESTIONS];
+
+    function setTheoryTopicFilter(topicId) {
+      activeTheoryTopic = topicId === 'all' ? 'all' : Number(topicId);
+      renderTheoryQuiz();
+    }
+
+    function resetTheoryQuiz() {
+      theoryUserAnswers = {};
+      theoryOrder = [...THEORY_QUESTIONS].sort(() => Math.random() - 0.5);
+      renderTheoryQuiz();
+    }
+
+    function renderTheoryQuiz() {
+      renderTopicFilters('theory-topic-filters', activeTheoryTopic, 'setTheoryTopicFilter');
+      const filtered = activeTheoryTopic === 'all'
+        ? theoryOrder
+        : theoryOrder.filter(q => q.topic === activeTheoryTopic);
+
+      const container = document.getElementById('theory-quiz-container');
+      container.innerHTML = filtered.map((q, idx) => {
+        const chosen = theoryUserAnswers[q.id];
+        const answered = chosen !== undefined;
+        const topicObj = TOPICS.find(t => t.id === q.topic);
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="px-2.5 py-0.5 rounded-lg bg-brand-50 text-brand-700 text-xs font-bold">
+                  ${topicObj ? topicObj.short : 'Тема ' + q.topic} • Вопрос ${idx + 1}
+                </span>
+                ${answered ? (chosen === q.correct
+                  ? '<span class="text-xs font-bold text-emerald-700">✓ Верно</span>'
+                  : '<span class="text-xs font-bold text-rose-700">✗ Ошибка</span>') : ''}
+              </div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-3.5 leading-snug">${q.question}</h3>
+
+              <div class="space-y-2">
+                ${q.options.map((opt, optIdx) => {
+                  let btnClass = 'border-slate-200 hover:border-brand-400 hover:bg-brand-50/40 text-slate-700';
+                  if (answered) {
+                    if (optIdx === q.correct) {
+                      btnClass = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
+                    } else if (optIdx === chosen && chosen !== q.correct) {
+                      btnClass = 'border-rose-500 bg-rose-50 text-rose-900';
+                    } else {
+                      btnClass = 'border-slate-200 opacity-60 text-slate-500';
+                    }
+                  }
+                  return `
+                    <button
+                      onclick="answerTheoryQuestion('${q.id}', ${optIdx})"
+                      ${answered ? 'disabled' : ''}
+                      class="w-full text-left p-3 rounded-xl border-2 text-xs sm:text-sm transition flex items-start gap-2.5 ${btnClass}"
+                    >
+                      <span class="font-mono font-bold shrink-0 mt-0.5">${['А', 'Б', 'В', 'Г'][optIdx]}.</span>
+                      <span>${opt}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            ${answered ? `
+              <div class="mt-4 p-3.5 rounded-xl text-xs sm:text-sm ${chosen === q.correct ? 'bg-emerald-50/80 border border-emerald-200 text-emerald-950' : 'bg-amber-50 border border-amber-200 text-amber-950'}">
+                <strong>Пояснение:</strong> ${q.explanation}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function answerTheoryQuestion(qId, optIdx) {
+      if (theoryUserAnswers[qId] !== undefined) return;
+      theoryUserAnswers[qId] = optIdx;
+      const q = THEORY_QUESTIONS.find(item => item.id === qId);
+      recordAttempt(qId, optIdx === q.correct);
+      renderTheoryQuiz();
+    }
+
+    // =========================================================================
+    // 8. РЕНДЕР И ЛОГИКА РАЗДЕЛА 3: ТРЕНАЖЕР ПРОВОДОК (ДТ / КТ)
+    // =========================================================================
+    let activeEntryTopic = 'all';
+    let entryUserState = {};
+
+    function setEntryTopicFilter(topicId) {
+      activeEntryTopic = topicId === 'all' ? 'all' : Number(topicId);
+      renderEntries();
+    }
+
+    function resetEntriesTrainer() {
+      entryUserState = {};
+      renderEntries();
+    }
+
+    function renderEntries() {
+      renderTopicFilters('entries-topic-filters', activeEntryTopic, 'setEntryTopicFilter');
+      const filtered = activeEntryTopic === 'all'
+        ? JOURNAL_ENTRIES
+        : JOURNAL_ENTRIES.filter(e => e.topic === activeEntryTopic);
+
+      const container = document.getElementById('entries-container');
+      container.innerHTML = filtered.map((e, idx) => {
+        const st = entryUserState[e.id] || { dt: '', kt: '', checked: false, isCorrect: false };
+        const topicObj = TOPICS.find(t => t.id === e.topic);
+
+        let dtSelectClass = 'border-slate-200 focus:border-brand-600 bg-white';
+        let ktSelectClass = 'border-slate-200 focus:border-brand-600 bg-white';
+        if (st.checked) {
+          dtSelectClass = st.dt === e.dt ? 'input-correct' : 'input-wrong';
+          ktSelectClass = st.kt === e.kt ? 'input-correct' : 'input-wrong';
+        }
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-brand-50 text-brand-700 text-xs font-bold">
+                ${topicObj ? topicObj.short : 'Тема ' + e.topic} • Операция ${idx + 1}
+              </span>
+              ${st.checked ? (st.isCorrect
+                ? '<span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">✓ Проводка верна</span>'
+                : '<span class="text-xs font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">✗ Есть ошибка</span>') : ''}
+            </div>
+
+            <p class="text-sm sm:text-base font-semibold text-slate-900 mb-3.5">${e.desc}</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div class="md:col-span-5">
+                <label class="block text-xs font-bold text-brand-700 mb-1">Дебет (Дт)</label>
+                <select id="dt-${e.id}" onchange="updateEntrySelect('${e.id}', 'dt', this.value)" class="w-full rounded-xl border-2 px-3 py-2 text-xs sm:text-sm transition ${dtSelectClass}">
+                  <option value="">— Выберите счет Дебета —</option>
+                  ${ACCOUNT_OPTIONS.map(acc => `<option value="${acc}" ${st.dt === acc ? 'selected' : ''}>${acc}</option>`).join('')}
+                </select>
+              </div>
+              <div class="md:col-span-5">
+                <label class="block text-xs font-bold text-emerald-700 mb-1">Кредит (Кт)</label>
+                <select id="kt-${e.id}" onchange="updateEntrySelect('${e.id}', 'kt', this.value)" class="w-full rounded-xl border-2 px-3 py-2 text-xs sm:text-sm transition ${ktSelectClass}">
+                  <option value="">— Выберите счет Кредита —</option>
+                  ${ACCOUNT_OPTIONS.map(acc => `<option value="${acc}" ${st.kt === acc ? 'selected' : ''}>${acc}</option>`).join('')}
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <button onclick="checkEntryAnswer('${e.id}')" class="w-full px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">
+                  Проверить
+                </button>
+              </div>
+            </div>
+
+            ${st.checked ? `
+              <div class="mt-3 p-3 rounded-xl text-xs sm:text-sm ${st.isCorrect ? 'bg-emerald-50 border border-emerald-200 text-emerald-950' : 'bg-rose-50 border border-rose-200 text-rose-950'}">
+                ${st.isCorrect
+                  ? `✅ <strong>Верно!</strong> Проводка: <strong>Дт ${e.dt.split(' ')[0]} Кт ${e.kt.split(' ')[0]}</strong>. ${e.explain}`
+                  : `❌ <strong>Правильная проводка: Дт ${e.dt} — Кт ${e.kt}.</strong> ${e.explain}`
+                }
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateEntrySelect(id, side, val) {
+      if (!entryUserState[id]) entryUserState[id] = { dt: '', kt: '', checked: false, isCorrect: false };
+      entryUserState[id][side] = val;
+      entryUserState[id].checked = false;
+      renderEntries();
+    }
+
+    function checkEntryAnswer(id) {
+      const entry = JOURNAL_ENTRIES.find(x => x.id === id);
+      const st = entryUserState[id] || { dt: '', kt: '', checked: false, isCorrect: false };
+      if (!st.dt || !st.kt) {
+        return;
+      }
+      const isCorrect = st.dt === entry.dt && st.kt === entry.kt;
+      st.checked = true;
+      st.isCorrect = isCorrect;
+      entryUserState[id] = st;
+      recordAttempt(id, isCorrect);
+      renderEntries();
+    }
+
+    // =========================================================================
+    // 9. ПРОБНАЯ КОНТРОЛЬНАЯ РАБОТА (12 ЗАДАНИЙ, 30 МИНУТ, ОЦЕНКА И АНАЛИЗ)
+    // =========================================================================
+    let examState = {
+      active: false,
+      questions: [],
+      currentIndex: 0,
+      answers: {},
+      secondsLeft: 30 * 60,
+      timerInterval: null
+    };
+
+    function startExam() {
+      const selected = [];
+      const topicsList = [7, 8, 9, 10, 11, 12];
+
+      topicsList.forEach(tId => {
+        const topicTasks = TASK_TEMPLATES.filter(t => t.topic === tId);
+        const rndTask = topicTasks[Math.floor(Math.random() * topicTasks.length)];
+        const inst = rndTask.generate(false);
+        selected.push({
+          type: 'calc',
+          topic: tId,
+          title: rndTask.title,
+          unit: rndTask.unit,
+          prompt: inst.text,
+          answer: inst.answer,
+          solution: inst.solution
+        });
+
+        const useEntry = (tId === 8 || tId === 12) && Math.random() > 0.4;
+        if (useEntry) {
+          const topicEntries = JOURNAL_ENTRIES.filter(e => e.topic === tId);
+          const rndEntry = topicEntries[Math.floor(Math.random() * topicEntries.length)];
+          selected.push({
+            type: 'entry',
+            topic: tId,
+            title: `Проводка по теме ${tId}`,
+            prompt: rndEntry.desc,
+            dt: rndEntry.dt,
+            kt: rndEntry.kt,
+            explain: rndEntry.explain
+          });
+        } else {
+          const topicTheory = THEORY_QUESTIONS.filter(q => q.topic === tId);
+          const rndQ = topicTheory[Math.floor(Math.random() * topicTheory.length)];
+          selected.push({
+            type: 'theory',
+            topic: tId,
+            title: `Теоретический вопрос (Тема ${tId})`,
+            prompt: rndQ.question,
+            options: rndQ.options,
+            correct: rndQ.correct,
+            explain: rndQ.explanation
+          });
+        }
+      });
+
+      selected.sort(() => Math.random() - 0.5);
+
+      examState = {
+        active: true,
+        questions: selected,
+        currentIndex: 0,
+        answers: {},
+        secondsLeft: 30 * 60,
+        timerInterval: null
+      };
+
+      document.getElementById('exam-intro').classList.add('hidden');
+      document.getElementById('exam-results').classList.add('hidden');
+      document.getElementById('exam-active').classList.remove('hidden');
+
+      updateExamTimerDisplay();
+      examState.timerInterval = setInterval(() => {
+        examState.secondsLeft -= 1;
+        updateExamTimerDisplay();
+        if (examState.secondsLeft <= 0) {
+          finishExam();
+        }
+      }, 1000);
+
+      renderExamQuestion();
+    }
+
+    function updateExamTimerDisplay() {
+      const m = Math.floor(Math.max(0, examState.secondsLeft) / 60);
+      const s = Math.max(0, examState.secondsLeft) % 60;
+      const el = document.getElementById('exam-timer');
+      el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      if (examState.secondsLeft < 180) {
+        el.classList.remove('bg-slate-900');
+        el.classList.add('bg-rose-600');
+      } else {
+        el.classList.add('bg-slate-900');
+        el.classList.remove('bg-rose-600');
+      }
+    }
+
+    function renderExamMatrix() {
+      const matrixEl = document.getElementById('exam-matrix');
+      matrixEl.innerHTML = examState.questions.map((q, idx) => {
+        const isCurrent = idx === examState.currentIndex;
+        const ans = examState.answers[idx];
+        const hasAns = ans !== undefined && ans !== '' && !(typeof ans === 'object' && (!ans.dt || !ans.kt));
+
+        let cls = 'bg-slate-100 text-slate-700 border-slate-200';
+        if (hasAns) cls = 'bg-emerald-50 text-emerald-800 border-emerald-300 font-bold';
+        if (isCurrent) cls += ' ring-2 ring-brand-600 border-brand-600';
+
+        return `
+          <button onclick="jumpExamTo(${idx})" class="w-9 h-9 rounded-xl border text-xs font-semibold transition ${cls}">
+            ${idx + 1}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderExamQuestion() {
+      renderExamMatrix();
+      const idx = examState.currentIndex;
+      const q = examState.questions[idx];
+      const card = document.getElementById('exam-question-card');
+      const savedAns = examState.answers[idx];
+
+      let bodyHtml = '';
+      if (q.type === 'calc') {
+        bodyHtml = `
+          <div class="text-sm sm:text-base text-slate-700 leading-relaxed mb-4">${q.prompt}</div>
+          <div class="max-w-xs">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Ваш числовой ответ (${q.unit}):</label>
+            <input
+              type="text"
+              inputmode="decimal"
+              value="${savedAns !== undefined ? savedAns : ''}"
+              oninput="saveExamCalcAnswer(${idx}, this.value)"
+              placeholder="Введите число..."
+              class="input-neutral w-full rounded-xl px-4 py-2.5 text-base font-mono font-semibold"
+            />
+          </div>
+        `;
+      } else if (q.type === 'theory') {
+        bodyHtml = `
+          <div class="text-sm sm:text-base font-semibold text-slate-900 mb-4">${q.prompt}</div>
+          <div class="space-y-2.5">
+            ${q.options.map((opt, optIdx) => {
+              const selected = savedAns === optIdx;
+              return `
+                <button onclick="saveExamTheoryAnswer(${idx}, ${optIdx})" class="w-full text-left p-3.5 rounded-xl border-2 text-xs sm:text-sm transition flex items-start gap-2.5 ${
+                  selected ? 'border-brand-600 bg-brand-50 text-brand-950 font-semibold' : 'border-slate-200 hover:border-brand-300 text-slate-700'
+                }">
+                  <span class="font-mono font-bold">${['А', 'Б', 'В', 'Г'][optIdx]}.</span>
+                  <span>${opt}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (q.type === 'entry') {
+        const curDt = (savedAns && savedAns.dt) || '';
+        const curKt = (savedAns && savedAns.kt) || '';
+        bodyHtml = `
+          <div class="text-sm sm:text-base font-semibold text-slate-900 mb-4">${q.prompt}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-brand-700 mb-1">Дебет (Дт)</label>
+              <select onchange="saveExamEntryAnswer(${idx}, 'dt', this.value)" class="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-xs sm:text-sm bg-white">
+                <option value="">— Выберите счет Дебета —</option>
+                ${ACCOUNT_OPTIONS.map(acc => `<option value="${acc}" ${curDt === acc ? 'selected' : ''}>${acc}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-emerald-700 mb-1">Кредит (Кт)</label>
+              <select onchange="saveExamEntryAnswer(${idx}, 'kt', this.value)" class="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-xs sm:text-sm bg-white">
+                <option value="">— Выберите счет Кредита —</option>
+                ${ACCOUNT_OPTIONS.map(acc => `<option value="${acc}" ${curKt === acc ? 'selected' : ''}>${acc}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-3 pb-3 border-b border-slate-100">
+          <span class="text-xs font-bold uppercase tracking-wide text-brand-700">Задание ${idx + 1} из ${examState.questions.length} • Тема ${q.topic}</span>
+          <span class="text-xs text-slate-500">${q.title}</span>
+        </div>
+        ${bodyHtml}
+      `;
+
+      document.getElementById('exam-prev-btn').disabled = idx === 0;
+      document.getElementById('exam-prev-btn').classList.toggle('opacity-40', idx === 0);
+      document.getElementById('exam-next-btn').textContent = idx === examState.questions.length - 1 ? 'Завершить контрольную' : 'Следующий →';
+    }
+
+    function saveExamCalcAnswer(idx, val) {
+      examState.answers[idx] = val;
+      renderExamMatrix();
+    }
+
+    function saveExamTheoryAnswer(idx, optIdx) {
+      examState.answers[idx] = optIdx;
+      renderExamQuestion();
+    }
+
+    function saveExamEntryAnswer(idx, side, val) {
+      if (!examState.answers[idx]) examState.answers[idx] = { dt: '', kt: '' };
+      examState.answers[idx][side] = val;
+      renderExamMatrix();
+    }
+
+    function jumpExamTo(idx) {
+      examState.currentIndex = idx;
+      renderExamQuestion();
+    }
+
+    function navigateExam(delta) {
+      const next = examState.currentIndex + delta;
+      if (next >= examState.questions.length) {
+        finishExam();
+        return;
+      }
+      if (next >= 0) {
+        examState.currentIndex = next;
+        renderExamQuestion();
+      }
+    }
+
+    function finishExam() {
+      if (examState.timerInterval) {
+        clearInterval(examState.timerInterval);
+        examState.timerInterval = null;
+      }
+      examState.active = false;
+
+      let score = 0;
+      const topicStats = {
+        7: { total: 0, correct: 0 },
+        8: { total: 0, correct: 0 },
+        9: { total: 0, correct: 0 },
+        10: { total: 0, correct: 0 },
+        11: { total: 0, correct: 0 },
+        12: { total: 0, correct: 0 }
+      };
+
+      const details = examState.questions.map((q, idx) => {
+        const ans = examState.answers[idx];
+        let isCorrect = false;
+        let userFormatted = 'Нет ответа';
+        let correctFormatted = '';
+
+        if (q.type === 'calc') {
+          const parsed = parseUserNumber(String(ans || ''));
+          isCorrect = isNumericMatch(parsed, q.answer, 0.05);
+          userFormatted = isNaN(parsed) ? 'Нет ответа' : `${fmtNum(parsed)} ${q.unit}`;
+          correctFormatted = `${fmtNum(q.answer)} ${q.unit}`;
+        } else if (q.type === 'theory') {
+          isCorrect = ans === q.correct;
+          userFormatted = ans !== undefined ? q.options[ans] : 'Нет ответа';
+          correctFormatted = q.options[q.correct];
+        } else if (q.type === 'entry') {
+          isCorrect = ans && ans.dt === q.dt && ans.kt === q.kt;
+          userFormatted = ans && (ans.dt || ans.kt) ? `Дт ${ans.dt || '?'} / Кт ${ans.kt || '?'}` : 'Нет ответа';
+          correctFormatted = `Дт ${q.dt} / Кт ${q.kt}`;
+        }
+
+        topicStats[q.topic].total += 1;
+        if (isCorrect) {
+          score += 1;
+          topicStats[q.topic].correct += 1;
+        }
+        recordAttempt(null, isCorrect);
+
+        return { q, idx, isCorrect, userFormatted, correctFormatted };
+      });
+
+      let grade = 2;
+      let gradeLabel = 'Неудовлетворительно (2)';
+      let gradeColor = 'text-rose-700 bg-rose-50 border-rose-200';
+      if (score >= 10) {
+        grade = 5;
+        gradeLabel = 'Отлично (5)';
+        gradeColor = 'text-emerald-700 bg-emerald-50 border-emerald-200';
+      } else if (score >= 8) {
+        grade = 4;
+        gradeLabel = 'Хорошо (4)';
+        gradeColor = 'text-brand-700 bg-brand-50 border-brand-200';
+      } else if (score >= 6) {
+        grade = 3;
+        gradeLabel = 'Удовлетворительно (3)';
+        gradeColor = 'text-amber-800 bg-amber-50 border-amber-200';
+      }
+
+      const weakTopics = Object.entries(topicStats)
+        .filter(([_, st]) => st.correct < st.total)
+        .map(([tId, st]) => {
+          const tObj = TOPICS.find(t => String(t.id) === String(tId));
+          return `${tObj ? tObj.label : 'Тема ' + tId} (${st.correct}/${st.total})`;
+        });
+
+      document.getElementById('exam-active').classList.add('hidden');
+      const resEl = document.getElementById('exam-results');
+      resEl.classList.remove('hidden');
+
+      resEl.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Результаты пробной контрольной</h2>
+              <p class="text-sm text-slate-500 mt-1">Выполнено правильно: <strong>${score} из ${examState.questions.length}</strong> заданий (${Math.round((score/12)*100)}%)</p>
+            </div>
+            <div class="px-5 py-3 rounded-2xl border-2 text-center ${gradeColor}">
+              <div class="text-xs uppercase font-bold tracking-wider opacity-80">Итоговая оценка</div>
+              <div class="text-xl font-extrabold">${gradeLabel}</div>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <h3 class="text-sm font-bold text-slate-900 mb-2">Анализ тем:</h3>
+            ${weakTopics.length > 0
+              ? `<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950">
+                  <strong>Рекомендуется повторить следующие темы:</strong> ${weakTopics.join(' • ')}
+                 </div>`
+              : `<div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950">
+                  <strong>Блестящий результат!</strong> Все темы 7–12 освоены без единой ошибки.
+                 </div>`
+            }
+          </div>
+
+          <div class="mt-5 flex flex-wrap gap-3">
+            <button onclick="startExam()" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">
+              Пройти новый вариант контрольной
+            </button>
+            <button onclick="switchTab('notes')" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition">
+              Открыть конспект и шпаргалки
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <h3 class="text-lg font-bold text-slate-900">Подробный разбор всех 12 заданий</h3>
+          ${details.map(d => `
+            <div class="bg-white rounded-2xl border ${d.isCorrect ? 'border-emerald-200' : 'border-rose-200'} p-4 sm:p-5 shadow-xs">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-slate-500">Задание ${d.idx + 1} • Тема ${d.q.topic} (${d.q.title})</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${d.isCorrect ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                  ${d.isCorrect ? '✓ Зачтено' : '✗ Ошибка'}
+                </span>
+              </div>
+              <div class="text-xs sm:text-sm text-slate-700 mb-3">${d.q.prompt}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <span class="text-slate-500">Ваш ответ:</span> <strong class="${d.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">${d.userFormatted}</strong>
+                </div>
+                <div class="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200">
+                  <span class="text-slate-600">Правильный ответ:</span> <strong class="text-emerald-900">${d.correctFormatted}</strong>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК И ИНИЦИАЛИЗАЦИЯ
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      const activeSec = document.getElementById(`tab-${tabName}`);
+      if (activeSec) activeSec.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isTarget = btn.getAttribute('data-tab') === tabName;
+        if (isTarget) {
+          btn.classList.add('bg-brand-600', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        } else {
+          btn.classList.remove('bg-brand-600', 'text-white', 'shadow-sm');
+          btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadProgress();
+      initTaskInstances();
+      renderTasks();
+      renderTheoryQuiz();
+      renderEntries();
+      renderNotes();
+    });
+  </script>
+</body>
+</html>
